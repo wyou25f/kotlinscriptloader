@@ -4,6 +4,9 @@ import org.bukkit.Bukkit
 import org.bukkit.plugin.java.JavaPlugin
 import java.io.File
 import java.nio.file.Files
+import java.io.ByteArrayOutputStream
+import java.io.DataOutputStream
+import java.util.zip.GZIPOutputStream
 
 /**
  * Runs NBT binary-file checks inside a real Paper server.
@@ -76,6 +79,34 @@ class KSLNBTFilesPaperIntegrationPlugin : JavaPlugin() {
                 check(failedEditRejected) { "A failing edit unexpectedly completed" }
                 check(persisted.snbt() == beforeFailedEdit) {
                     "Failed document edit changed the published SNBT"
+                }
+
+                // A tiny gzip file expands into a large NBT byte-array payload.
+                // The decoded-byte budget must stop it before the NBT parser allocates the array.
+                val expandedFile = File(directory, "expanded-limit.nbt")
+                val expandedNbt = ByteArrayOutputStream().use { bytes ->
+                    DataOutputStream(bytes).use { data ->
+                        data.writeByte(10) // root compound
+                        data.writeUTF("")
+                        data.writeByte(7) // byte array
+                        data.writeUTF("payload")
+                        data.writeInt(16_384)
+                        data.write(ByteArray(16_384) { 1 })
+                        data.writeByte(0) // end compound
+                    }
+                    bytes.toByteArray()
+                }
+                GZIPOutputStream(expandedFile.outputStream()).use { gzip ->
+                    gzip.write(expandedNbt)
+                }
+                var expansionRejected = false
+                try {
+                    KSLNBTFiles.load(expandedFile, maxDecompressedBytes = 1_024)
+                } catch (_: IllegalArgumentException) {
+                    expansionRejected = true
+                }
+                check(expansionRejected) {
+                    "Compressed NBT exceeding the decompressed-byte budget was accepted"
                 }
 
                 val beforeRejectedSave = file.readBytes()
