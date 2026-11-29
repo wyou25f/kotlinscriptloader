@@ -41,11 +41,11 @@ open class KSLNBTView internal constructor(protected val handle: ReadableNBT) {
 
     private fun pathParent(path: String): Pair<KSLNBTView, String>? {
         val segments = KSLNBTPathPolicy.parse(path)
-        var current = this
-        for (segment in segments.dropLast(1)) {
-            current = current.compound(segment) ?: return null
+        var current = handle
+        for (index in 0 until segments.lastIndex) {
+            current = current.getCompound(segments[index]) ?: return null
         }
-        return current to segments.last()
+        return KSLNBTView(current) to segments.last()
     }
 
     fun stringAt(path: String): String? = pathParent(path)?.let { (parent, key) -> parent.string(key) }
@@ -56,11 +56,11 @@ open class KSLNBTView internal constructor(protected val handle: ReadableNBT) {
 
     fun compoundAt(path: String): KSLNBTView? {
         val segments = KSLNBTPathPolicy.parse(path)
-        var current = this
+        var current = handle
         for (segment in segments) {
-            current = current.compound(segment) ?: return null
+            current = current.getCompound(segment) ?: return null
         }
-        return current
+        return KSLNBTView(current)
     }
 
     /** Creates a new wrapper over the same detached read-only handle. */
@@ -74,20 +74,20 @@ open class KSLNBTView internal constructor(protected val handle: ReadableNBT) {
 class KSLNBTCompound internal constructor(private val writable: ReadWriteNBT) : KSLNBTView(writable) {
     private fun setAt(path: String, action: (KSLNBTCompound, String) -> Unit) {
         val segments = KSLNBTPathPolicy.parse(path)
-        var parent = this
-        for (segment in segments.dropLast(1)) {
-            parent = parent.getOrCreateCompound(segment)
+        var parent = writable
+        for (index in 0 until segments.lastIndex) {
+            parent = parent.getOrCreateCompound(segments[index])
         }
-        action(parent, segments.last())
+        action(KSLNBTCompound(parent), segments.last())
     }
 
     fun getOrCreateCompoundAt(path: String): KSLNBTCompound {
         val segments = KSLNBTPathPolicy.parse(path)
-        var current = this
+        var current = writable
         for (segment in segments) {
             current = current.getOrCreateCompound(segment)
         }
-        return current
+        return KSLNBTCompound(current)
     }
 
     fun setStringAt(path: String, value: String) = setAt(path) { parent, key -> parent.setString(key, value) }
