@@ -22,11 +22,15 @@ data class KSLNBTLimits(
 /**
  * Conservative SNBT resource preflight. Item-NBT-API remains responsible for
  * syntax parsing; this scanner bounds input size, container depth and entry count.
+ *
+ * The scanner intentionally uses an indexed loop: SNBT may be large, so avoid
+ * creating a lambda invocation for every character on this hot input-validation path.
  */
 object KSLNBTSnbtPolicy {
     fun validate(snbt: String, limits: KSLNBTLimits = KSLNBTLimits.DEFAULT) {
         require(snbt.isNotBlank()) { "SNBT input must not be blank" }
-        require(snbt.length <= limits.maxSnbtCharacters) {
+        val length = snbt.length
+        require(length <= limits.maxSnbtCharacters) {
             "SNBT input exceeds ${limits.maxSnbtCharacters} characters"
         }
 
@@ -34,17 +38,21 @@ object KSLNBTSnbtPolicy {
         var quote: Char? = null
         var escaped = false
         var entries = 1
+        var index = 0
 
-        snbt.forEachIndexed { index, char ->
-            if (quote != null) {
+        while (index < length) {
+            val char = snbt[index]
+            val activeQuote = quote
+            if (activeQuote != null) {
                 if (escaped) {
                     escaped = false
-                } else if (char == '\\') {
+                } else if (char == '\\\\') {
                     escaped = true
-                } else if (char == quote) {
+                } else if (char == activeQuote) {
                     quote = null
                 }
-                return@forEachIndexed
+                index++
+                continue
             }
 
             when (char) {
@@ -74,7 +82,7 @@ object KSLNBTSnbtPolicy {
                     }
                 }
                 '}', ']' -> {
-                    require(expectedClosers.removeLastOrNull() == char) {
+                    require(expectedClosers.isNotEmpty() && expectedClosers.removeLast() == char) {
                         "SNBT contains an unexpected '$char' near character $index"
                     }
                 }
@@ -85,6 +93,7 @@ object KSLNBTSnbtPolicy {
                     }
                 }
             }
+            index++
         }
 
         require(quote == null) { "SNBT contains an unterminated quoted string" }
@@ -94,13 +103,33 @@ object KSLNBTSnbtPolicy {
 
 /** Safe dot-path parser for nested compound access. Array/list indices use their explicit APIs. */
 internal object KSLNBTPathPolicy {
-    private val SEGMENT = Regex("""^[A-Za-z0-9_:/-]{1,128}$""")
-
     fun parse(path: String): List<String> {
         require(path.length in 1..512) { "NBT path must contain 1..512 characters" }
-        val segments = path.split('.')
-        require(segments.size <= 32 && segments.all(SEGMENT::matches)) {
-            "Invalid NBT path '$path'. Use 1..32 dot-separated keys containing letters, digits, '_', ':', '/' or '-'."
+
+        val segments = ArrayList<String>(minOf(path.length, 8))
+        var segmentStart = 0
+        var index = 0
+        while (index <= path.length) {
+            if (index == path.length || path[index] == '.') {
+                val segmentLength = index - segmentStart
+                require(segmentLength in 1..128) {
+                    "Invalid NBT path '$path'. Use 1..32 dot-separated keys containing letters, digits, '_', ':', '/' or '-'."
+                }
+                require(segments.size < 32) {
+                    "Invalid NBT path '$path'. Use 1..32 dot-separated keys containing letters, digits, '_', ':', '/' or '-'."
+                }
+                segments.add(path.substring(segmentStart, index))
+                segmentStart = index + 1
+            } else {
+                val char = path[index]
+                require(
+                    char in 'A'..'Z' || char in 'a'..'z' || char in '0'..'9' ||
+                        char == '_' || char == ':' || char == '/' || char == '-'
+                ) {
+                    "Invalid NBT path '$path'. Use 1..32 dot-separated keys containing letters, digits, '_', ':', '/' or '-'."
+                }
+            }
+            index++
         }
         return segments
     }
