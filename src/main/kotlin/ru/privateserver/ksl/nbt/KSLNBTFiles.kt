@@ -34,8 +34,11 @@ object KSLNBTFiles {
             "NBT file size $size is outside the allowed range 1..$maxFileBytes bytes"
         }
         return try {
+            // readFile already parses the binary tree. Keep its canonical SNBT directly
+            // instead of parsing that same tree a second time through KSLNBTEngine.parse.
             val snbt = NBT.readFile(file).toString()
-            KSLNBTEngine.parse(snbt, limits)
+            KSLNBTSnbtPolicy.validate(snbt, limits)
+            KSLNBTDocument.fromCanonical(snbt, limits)
         } catch (error: Exception) {
             throw IllegalArgumentException("Could not read binary NBT file '${file.name}': ${error.message}", error)
         }
