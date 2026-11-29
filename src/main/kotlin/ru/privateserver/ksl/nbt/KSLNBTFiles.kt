@@ -8,6 +8,7 @@ import java.io.IOException
 import java.io.InputStream
 import java.nio.file.Files
 import java.util.zip.GZIPInputStream
+import java.util.zip.GZIPOutputStream
 
 /**
  * Binary .nbt file I/O backed by Item-NBT-API.
@@ -20,8 +21,13 @@ object KSLNBTFiles {
     const val DEFAULT_MAX_DECOMPRESSED_BYTES: Long = 64L * 1024L * 1024L
 
     /**
-     * Reads a compressed or uncompressed binary NBT compound file.
-     * Both the on-disk stream and the decoded NBT stream are bounded independently.
+     * Reads a gzip-compressed binary NBT compound file.
+     *
+     * Item-NBT-API's NBT.readNBT expects the compressed NBT stream and internally
+     * constructs its own GZIPInputStream. To enforce a decompressed-byte budget before
+     * NMS allocates arrays, this method first expands into a bounded temporary file,
+     * then recompresses that bounded payload for the NBT-API parser.
+     *
      * Returns null only when the path does not exist.
      */
     @JvmOverloads
@@ -43,37 +49,44 @@ object KSLNBTFiles {
         require(size in 1..maxFileBytes) {
             "NBT file size $size is outside the allowed range 1..$maxFileBytes bytes"
         }
-        return try {
-            val snbt = Files.newInputStream(file.toPath()).use { fileInput ->
+
+        val decodedTemporary = Files.createTempFile("ksl-nbt-decoded-", ".tmp")
+        val parserTemporary = Files.createTempFile("ksl-nbt-parser-", ".gz")
+        try {
+            Files.newInputStream(file.toPath()).use { fileInput ->
                 val boundedFileInput = KSLNBTBoundedInputStream(fileInput, maxFileBytes, "NBT file")
-                val decodedInput = openDecodedStream(boundedFileInput)
-                KSLNBTBoundedInputStream(
-                    decodedInput,
-                    maxDecompressedBytes,
-                    "decompressed NBT data"
-                ).use { boundedDecodedInput ->
-                    // readNBT parses the binary tree exactly once. The decoded stream
-                    // prevents compressed input from expanding beyond the configured budget.
-                    NBT.readNBT(boundedDecodedInput).toString()
+                GZIPInputStream(boundedFileInput).use { gzipInput ->
+                    KSLNBTBoundedInputStream(
+                        gzipInput,
+                        maxDecompressedBytes,
+                        "decompressed NBT data"
+                    ).use { boundedDecodedInput ->
+                        Files.newOutputStream(decodedTemporary).use { output ->
+                            boundedDecodedInput.copyTo(output)
+                        }
+                    }
                 }
             }
+
+            // The NBT-API parser requires GZIP input. Recompress only after the
+            // decompressed payload has passed its strict byte budget.
+            Files.newInputStream(decodedTemporary).use { decodedInput ->
+                GZIPOutputStream(Files.newOutputStream(parserTemporary)).use { gzipOutput ->
+                    decodedInput.copyTo(gzipOutput)
+                }
+            }
+
+            val snbt = Files.newInputStream(parserTemporary).use { parserInput ->
+                NBT.readNBT(parserInput).toString()
+            }
             KSLNBTSnbtPolicy.validate(snbt, limits)
-            KSLNBTDocument.fromCanonical(snbt, limits)
+            return KSLNBTDocument.fromCanonical(snbt, limits)
         } catch (error: Exception) {
             throw IllegalArgumentException("Could not read binary NBT file '${file.name}': ${error.message}", error)
+        } finally {
+            Files.deleteIfExists(decodedTemporary)
+            Files.deleteIfExists(parserTemporary)
         }
-    }
-
-    private fun openDecodedStream(input: InputStream): InputStream {
-        val pushback = java.io.PushbackInputStream(input, 2)
-        val first = pushback.read()
-        val second = pushback.read()
-        if (second >= 0) pushback.unread(second)
-        if (first >= 0) pushback.unread(first)
-
-        // Minecraft binary NBT commonly uses the gzip wrapper. Decode it here so
-        // the decompressed byte budget applies before the NBT parser sees the data.
-        return if (first == 0x1f && second == 0x8b) GZIPInputStream(pushback) else pushback
     }
 
     /** Returns validated SNBT using the document's own configured limits. */
