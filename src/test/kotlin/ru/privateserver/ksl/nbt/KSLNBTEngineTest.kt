@@ -34,7 +34,7 @@ class KSLNBTEngineTest {
 
     @Test
     fun scannerKeepsEscapedQuotesAndContainerCharactersInsideStrings() {
-        KSLNBTSnbtPolicy.validate("""{value:"escaped \\" quote, { [ text",other:1}""")
+        KSLNBTSnbtPolicy.validate("""{value:"escaped \" quote, { [ text",other:1}""")
     }
 
     @Test
