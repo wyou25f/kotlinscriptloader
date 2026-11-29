@@ -46,7 +46,7 @@ object KSLNBTSnbtPolicy {
             if (activeQuote != null) {
                 if (escaped) {
                     escaped = false
-                } else if (char == '\\\\') {
+                } else if (char == '\\') {
                     escaped = true
                 } else if (char == activeQuote) {
                     quote = null
