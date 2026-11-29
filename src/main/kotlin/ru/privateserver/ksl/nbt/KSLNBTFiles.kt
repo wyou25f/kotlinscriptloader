@@ -110,11 +110,11 @@ internal class KSLNBTBoundedInputStream(
 
     override fun read(): Int {
         if (consumedBytes >= maximumBytes) {
-            val extra = input.read()
+            val extra = super.read()
             if (extra == -1) return -1
             throw IOException("$description exceeds the configured limit of $maximumBytes bytes")
         }
-        val value = input.read()
+        val value = super.read()
         if (value >= 0) consumedBytes++
         return value
     }
@@ -133,7 +133,7 @@ internal class KSLNBTBoundedInputStream(
 
         val remaining = maximumBytes - consumedBytes
         val allowedLength = minOf(length.toLong(), remaining).toInt()
-        val count = input.read(buffer, offset, allowedLength)
+        val count = super.read(buffer, offset, allowedLength)
         if (count > 0) consumedBytes += count
         return count
     }
@@ -145,7 +145,7 @@ internal class KSLNBTBoundedInputStream(
             read()
             return 0L
         }
-        val skipped = input.skip(minOf(count, remaining))
+        val skipped = super.skip(minOf(count, remaining))
         consumedBytes += skipped
         return skipped
     }
