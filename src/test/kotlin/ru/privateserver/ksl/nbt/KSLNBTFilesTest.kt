@@ -4,7 +4,12 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
+import java.util.zip.GZIPInputStream
+import java.util.zip.GZIPOutputStream
 import java.nio.file.Files
 
 class KSLNBTFilesTest {
@@ -27,6 +32,43 @@ class KSLNBTFilesTest {
             }
         } finally {
             directory.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun boundedInputStreamAllowsExactLimitAndRejectsAdditionalBytes() {
+        KSLNBTBoundedInputStream(
+            ByteArrayInputStream(byteArrayOf(1, 2, 3)),
+            3,
+            "test data"
+        ).use { input ->
+            assertEquals(listOf<Byte>(1, 2, 3), input.readBytes().toList())
+        }
+
+        assertThrows(IOException::class.java) {
+            KSLNBTBoundedInputStream(
+                ByteArrayInputStream(byteArrayOf(1, 2, 3, 4)),
+                3,
+                "test data"
+            ).use { it.readBytes() }
+        }
+    }
+
+    @Test
+    fun boundedInputStreamLimitsGzipExpansion() {
+        val compressed = ByteArrayOutputStream().use { output ->
+            GZIPOutputStream(output).use { gzip ->
+                gzip.write(ByteArray(16_384) { 42 })
+            }
+            output.toByteArray()
+        }
+
+        assertThrows(IOException::class.java) {
+            GZIPInputStream(ByteArrayInputStream(compressed)).use { gzip ->
+                KSLNBTBoundedInputStream(gzip, 1_024, "decompressed NBT data").use {
+                    it.readBytes()
+                }
+            }
         }
     }
 
