@@ -27,6 +27,22 @@ class KSLNBTCompoundTest {
     }
 
     @Test
+    fun nullableGettersReturnNullForMissingKeysWithoutPrimitiveFallbacks() {
+        val nbt = KSLNBTCompound(fakeNbt())
+
+        assertNull(nbt.string("missing"))
+        assertNull(nbt.uuid("missing"))
+        assertNull(nbt.itemStack("missing"))
+        assertNull(nbt.itemStackArray("missing"))
+        assertNull(nbt.byteArray("missing"))
+        assertNull(nbt.intArray("missing"))
+        assertNull(nbt.longArray("missing"))
+        assertNull(nbt.type("missing"))
+        assertNull(nbt.stringAt("nested.missing"))
+        assertNull(nbt.intAt("nested.missing"))
+    }
+
+    @Test
     fun `creates nested compounds and removes keys`() {
         val nbt = KSLNBTCompound(fakeNbt())
         nbt.getOrCreateCompound("profile").setString("rank", "builder")
@@ -64,6 +80,7 @@ class KSLNBTCompoundTest {
                 "getKeys" -> values.keys.toSet()
                 "hasTag" -> values.containsKey(key)
                 "getString" -> values[key] as? String
+                "getUUID", "getItemStack", "getItemStackArray", "getByteArray", "getIntArray", "getLongArray", "getType" -> null
                 "getInteger" -> values[key] as? Int ?: 0
                 "getDouble" -> values[key] as? Double ?: 0.0
                 "getBoolean" -> values[key] as? Boolean ?: false
