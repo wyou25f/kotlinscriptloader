@@ -33,6 +33,20 @@ class KSLNBTEngineTest {
     }
 
     @Test
+    fun scannerKeepsEscapedQuotesAndContainerCharactersInsideStrings() {
+        KSLNBTSnbtPolicy.validate("""{value:"escaped \\" quote, { [ text",other:1}""")
+    }
+
+    @Test
+    fun pathParserRejectsEmptyTrailingAndExcessiveSegments() {
+        assertThrows(IllegalArgumentException::class.java) { KSLNBTPathPolicy.parse("profile.") }
+        assertThrows(IllegalArgumentException::class.java) { KSLNBTPathPolicy.parse(".profile") }
+        assertThrows(IllegalArgumentException::class.java) {
+            KSLNBTPathPolicy.parse((1..33).joinToString(".") { "part" })
+        }
+    }
+
+    @Test
     fun rejectsUnmatchedContainersAndUnterminatedQuotes() {
         assertThrows(IllegalArgumentException::class.java) { KSLNBTSnbtPolicy.validate("{a:[1,2}") }
         assertThrows(IllegalArgumentException::class.java) { KSLNBTSnbtPolicy.validate("{a:1]]") }
