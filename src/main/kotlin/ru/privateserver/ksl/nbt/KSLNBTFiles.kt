@@ -7,6 +7,7 @@ import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.nio.file.Files
+import java.nio.file.Path
 import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
 
@@ -50,8 +51,8 @@ object KSLNBTFiles {
             "NBT file size $size is outside the allowed range 1..$maxFileBytes bytes"
         }
 
-        var decodedTemporary: java.nio.file.Path? = null
-        var parserTemporary: java.nio.file.Path? = null
+        var decodedTemporary: Path? = null
+        var parserTemporary: Path? = null
         var primaryFailure: Throwable? = null
         try {
             // Track each file immediately after creation. If creating the second file
@@ -101,14 +102,15 @@ object KSLNBTFiles {
             throw error
         } finally {
             var cleanupFailure: IOException? = null
-            fun deleteTemporary(path: java.nio.file.Path?) {
+            fun deleteTemporary(path: Path?) {
                 if (path == null) return
                 try {
                     Files.deleteIfExists(path)
                 } catch (error: Exception) {
                     val cleanupError = IOException("Could not delete temporary NBT file '$path'", error)
-                    if (cleanupFailure == null) cleanupFailure = cleanupError
-                    else cleanupFailure!!.addSuppressed(cleanupError)
+                    val previousFailure = cleanupFailure
+                    if (previousFailure == null) cleanupFailure = cleanupError
+                    else previousFailure.addSuppressed(cleanupError)
                 }
             }
 
