@@ -33,6 +33,24 @@ class KSLNBTEngineTest {
     }
 
     @Test
+    fun entryBudgetCountsNestedContainersButIgnoresQuotedSeparators() {
+        KSLNBTSnbtPolicy.validate(
+            """{text:"a,b,c",items:[1,2,3],meta:{}}""",
+            KSLNBTLimits(maxEntries = 6)
+        )
+        assertThrows(IllegalArgumentException::class.java) {
+            KSLNBTSnbtPolicy.validate(
+                """{text:"a,b,c",items:[1,2,3],meta:{}}""",
+                KSLNBTLimits(maxEntries = 5)
+            )
+        }
+        KSLNBTSnbtPolicy.validate(
+            """{text:"a,b,c"}""",
+            KSLNBTLimits(maxEntries = 1)
+        )
+    }
+
+    @Test
     fun scannerKeepsEscapedQuotesAndContainerCharactersInsideStrings() {
         KSLNBTSnbtPolicy.validate("""{value:"escaped \" quote, { [ text",other:1}""")
     }
