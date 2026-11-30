@@ -156,16 +156,26 @@ class KSLNBTDocument private constructor(
 
     /**
      * Edits a detached working copy and publishes it only if the block completes.
-     * An exception leaves this document unchanged.
+     * An exception leaves this document unchanged. Nested edits on the same document
+     * are rejected to prevent an inner commit from being silently overwritten.
+     * Do not retain the mutable compound receiver after the callback returns.
      */
+    private var editInProgress = false
+
     @Synchronized
     fun <T> edit(block: KSLNBTCompound.() -> T): T {
-        val working = KSLNBTEngine.parseCompound(sourceSnbt, limits)
-        val result = working.block()
-        val candidate = working.snbt()
-        KSLNBTSnbtPolicy.validate(candidate, limits)
-        sourceSnbt = candidate
-        return result
+        check(!editInProgress) { "Nested edits on the same NBT document are not allowed" }
+        editInProgress = true
+        try {
+            val working = KSLNBTEngine.parseCompound(sourceSnbt, limits)
+            val result = working.block()
+            val candidate = working.snbt()
+            KSLNBTSnbtPolicy.validate(candidate, limits)
+            sourceSnbt = candidate
+            return result
+        } finally {
+            editInProgress = false
+        }
     }
 
     @Synchronized

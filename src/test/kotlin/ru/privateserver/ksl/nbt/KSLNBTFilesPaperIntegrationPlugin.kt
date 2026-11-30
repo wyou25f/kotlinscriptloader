@@ -66,6 +66,22 @@ class KSLNBTFilesPaperIntegrationPlugin : JavaPlugin() {
                     "Updated NBT document was not persisted"
                 }
 
+                var nestedEditRejected = false
+                persisted.edit {
+                    setIntAt("stats.level", 6)
+                    try {
+                        persisted.edit { setIntAt("stats.level", 7) }
+                    } catch (_: IllegalStateException) {
+                        nestedEditRejected = true
+                    }
+                }
+                check(nestedEditRejected) {
+                    "A nested edit on the same NBT document was not rejected"
+                }
+                check(persisted.read { intAt("stats.level") } == 6) {
+                    "Rejected nested edit overwrote the outer edit"
+                }
+
                 val beforeFailedEdit = persisted.snbt()
                 var failedEditRejected = false
                 try {
