@@ -55,6 +55,39 @@ class KSLNBTFilesTest {
     }
 
     @Test
+    fun boundedInputStreamCountsSkippedBytesAndHonorsArrayRanges() {
+        val exact = KSLNBTBoundedInputStream(
+            ByteArrayInputStream(byteArrayOf(10, 20, 30, 40)),
+            4,
+            "test data"
+        )
+        exact.use { input ->
+            assertEquals(0, input.read(ByteArray(2), 1, 0))
+            assertEquals(2, input.skip(2))
+            val target = ByteArray(4)
+            assertEquals(2, input.read(target, 1, 2))
+            assertEquals(listOf<Byte>(30, 40), target.slice(1..2))
+            assertEquals(-1, input.read())
+        }
+
+        assertThrows(IOException::class.java) {
+            KSLNBTBoundedInputStream(
+                ByteArrayInputStream(byteArrayOf(10, 20, 30, 40, 50)),
+                4,
+                "test data"
+            ).use { input ->
+                input.skip(4)
+                input.read()
+            }
+        }
+
+        assertThrows(IndexOutOfBoundsException::class.java) {
+            KSLNBTBoundedInputStream(ByteArrayInputStream(byteArrayOf(1)), 1, "test data")
+                .read(ByteArray(1), 1, 1)
+        }
+    }
+
+    @Test
     fun boundedInputStreamLimitsGzipExpansion() {
         val compressed = ByteArrayOutputStream().use { output ->
             GZIPOutputStream(output).use { gzip ->
