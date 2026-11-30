@@ -50,9 +50,17 @@ object KSLNBTFiles {
             "NBT file size $size is outside the allowed range 1..$maxFileBytes bytes"
         }
 
-        val decodedTemporary = Files.createTempFile("ksl-nbt-decoded-", ".tmp")
-        val parserTemporary = Files.createTempFile("ksl-nbt-parser-", ".gz")
+        var decodedTemporary: java.nio.file.Path? = null
+        var parserTemporary: java.nio.file.Path? = null
+        var primaryFailure: Throwable? = null
         try {
+            // Track each file immediately after creation. If creating the second file
+            // fails, the first one is still removed by the finally block.
+            val decodedPath = Files.createTempFile("ksl-nbt-decoded-", ".tmp")
+            decodedTemporary = decodedPath
+            val parserPath = Files.createTempFile("ksl-nbt-parser-", ".gz")
+            parserTemporary = parserPath
+
             Files.newInputStream(file.toPath()).use { fileInput ->
                 val boundedFileInput = KSLNBTBoundedInputStream(fileInput, maxFileBytes, "NBT file")
                 GZIPInputStream(boundedFileInput).use { gzipInput ->
@@ -61,7 +69,7 @@ object KSLNBTFiles {
                         maxDecompressedBytes,
                         "decompressed NBT data"
                     ).use { boundedDecodedInput ->
-                        Files.newOutputStream(decodedTemporary).use { output ->
+                        Files.newOutputStream(decodedPath).use { output ->
                             boundedDecodedInput.copyTo(output)
                         }
                     }
@@ -70,22 +78,47 @@ object KSLNBTFiles {
 
             // The NBT-API parser requires GZIP input. Recompress only after the
             // decompressed payload has passed its strict byte budget.
-            Files.newInputStream(decodedTemporary).use { decodedInput ->
-                GZIPOutputStream(Files.newOutputStream(parserTemporary)).use { gzipOutput ->
+            Files.newInputStream(decodedPath).use { decodedInput ->
+                GZIPOutputStream(Files.newOutputStream(parserPath)).use { gzipOutput ->
                     decodedInput.copyTo(gzipOutput)
                 }
             }
 
-            val snbt = Files.newInputStream(parserTemporary).use { parserInput ->
+            val snbt = Files.newInputStream(parserPath).use { parserInput ->
                 NBT.readNBT(parserInput).toString()
             }
             KSLNBTSnbtPolicy.validate(snbt, limits)
             return KSLNBTDocument.fromCanonical(snbt, limits)
         } catch (error: Exception) {
-            throw IllegalArgumentException("Could not read binary NBT file '${file.name}': ${error.message}", error)
+            val wrapped = IllegalArgumentException(
+                "Could not read binary NBT file '${file.name}': ${error.message}",
+                error
+            )
+            primaryFailure = wrapped
+            throw wrapped
+        } catch (error: Throwable) {
+            primaryFailure = error
+            throw error
         } finally {
-            Files.deleteIfExists(decodedTemporary)
-            Files.deleteIfExists(parserTemporary)
+            var cleanupFailure: IOException? = null
+            fun deleteTemporary(path: java.nio.file.Path?) {
+                if (path == null) return
+                try {
+                    Files.deleteIfExists(path)
+                } catch (error: Exception) {
+                    val cleanupError = IOException("Could not delete temporary NBT file '$path'", error)
+                    if (cleanupFailure == null) cleanupFailure = cleanupError
+                    else cleanupFailure!!.addSuppressed(cleanupError)
+                }
+            }
+
+            deleteTemporary(parserTemporary)
+            deleteTemporary(decodedTemporary)
+            cleanupFailure?.let { cleanupError ->
+                val originalFailure = primaryFailure
+                if (originalFailure != null) originalFailure.addSuppressed(cleanupError)
+                else throw cleanupError
+            }
         }
     }
 
