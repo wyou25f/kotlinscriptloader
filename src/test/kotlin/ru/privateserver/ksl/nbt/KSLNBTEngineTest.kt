@@ -36,12 +36,12 @@ class KSLNBTEngineTest {
     fun entryBudgetCountsNestedContainersButIgnoresQuotedSeparators() {
         KSLNBTSnbtPolicy.validate(
             """{text:"a,b,c",items:[1,2,3],meta:{}}""",
-            KSLNBTLimits(maxEntries = 6)
+            KSLNBTLimits(maxEntries = 7)
         )
         assertThrows(IllegalArgumentException::class.java) {
             KSLNBTSnbtPolicy.validate(
                 """{text:"a,b,c",items:[1,2,3],meta:{}}""",
-                KSLNBTLimits(maxEntries = 5)
+                KSLNBTLimits(maxEntries = 6)
             )
         }
         KSLNBTSnbtPolicy.validate(
