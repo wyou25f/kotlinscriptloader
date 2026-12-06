@@ -146,40 +146,41 @@ class KSLNBTCompound internal constructor(private val writable: ReadWriteNBT) : 
     fun setIntArray(key: String, value: IntArray) = writable.setIntArray(key, value)
     fun setLongArray(key: String, value: LongArray) = writable.setLongArray(key, value)
 
+    // Snapshot the complete source before clearing the destination. Iteration may be lazy
+    // or throw; a failed snapshot must never leave an existing NBT list partially erased.
+    private fun <T> replaceList(values: Iterable<T>, clear: () -> Unit, add: (T) -> Unit) {
+        val snapshot = if (values is Collection<T>) ArrayList(values) else values.toList()
+        clear()
+        for (value in snapshot) add(value)
+    }
+
     fun setStringList(key: String, values: Iterable<String>) {
         val target = writable.getStringList(key)
-        target.clear()
-        values.forEach { target.add(it) }
+        replaceList(values, target::clear, target::add)
     }
     fun setIntList(key: String, values: Iterable<Int>) {
         val target = writable.getIntegerList(key)
-        target.clear()
-        values.forEach { target.add(it) }
+        replaceList(values, target::clear, target::add)
     }
     fun setIntArrayList(key: String, values: Iterable<IntArray>) {
         val target = writable.getIntArrayList(key)
-        target.clear()
-        values.forEach { target.add(it) }
+        replaceList(values, target::clear, target::add)
     }
     fun setLongList(key: String, values: Iterable<Long>) {
         val target = writable.getLongList(key)
-        target.clear()
-        values.forEach { target.add(it) }
+        replaceList(values, target::clear, target::add)
     }
     fun setFloatList(key: String, values: Iterable<Float>) {
         val target = writable.getFloatList(key)
-        target.clear()
-        values.forEach { target.add(it) }
+        replaceList(values, target::clear, target::add)
     }
     fun setDoubleList(key: String, values: Iterable<Double>) {
         val target = writable.getDoubleList(key)
-        target.clear()
-        values.forEach { target.add(it) }
+        replaceList(values, target::clear, target::add)
     }
     fun setUuidList(key: String, values: Iterable<UUID>) {
         val target = writable.getUUIDList(key)
-        target.clear()
-        values.forEach { target.add(it) }
+        replaceList(values, target::clear, target::add)
     }
 
     fun addCompoundToList(key: String, block: KSLNBTCompound.() -> Unit) {
