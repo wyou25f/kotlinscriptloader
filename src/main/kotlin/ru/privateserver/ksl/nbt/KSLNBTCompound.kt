@@ -149,7 +149,7 @@ class KSLNBTCompound internal constructor(private val writable: ReadWriteNBT) : 
     // Snapshot the complete source before clearing the destination. Iteration may be lazy
     // or throw; a failed snapshot must never leave an existing NBT list partially erased.
     private fun <T> replaceList(values: Iterable<T>, clear: () -> Unit, add: (T) -> Unit) {
-        val snapshot = if (values is Collection<T>) ArrayList(values) else values.toList()
+        val snapshot = values.toList()
         clear()
         for (value in snapshot) add(value)
     }
