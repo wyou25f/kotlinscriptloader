@@ -82,7 +82,8 @@ class KSLNBTFilesPaperIntegrationPlugin : JavaPlugin() {
                     "Rejected nested edit overwrote the outer edit"
                 }
 
-                val listDocument = KSLNBTEngine.parse("""{labels:["stable","data"]}""")
+                val listCompound = KSLNBTCompound.empty()
+                listCompound.setStringList("labels", listOf("stable", "data"))
                 var listSourceFailed = false
                 val throwingValues = Iterable<String> {
                     object : Iterator<String> {
@@ -95,12 +96,12 @@ class KSLNBTFilesPaperIntegrationPlugin : JavaPlugin() {
                     }
                 }
                 try {
-                    listDocument.edit { setStringList("labels", throwingValues) }
+                    listCompound.setStringList("labels", throwingValues)
                 } catch (_: IllegalStateException) {
                     listSourceFailed = true
                 }
                 check(listSourceFailed) { "A failing list source unexpectedly completed" }
-                check(listDocument.read { stringList("labels") } == listOf("stable", "data")) {
+                check(listCompound.stringList("labels") == listOf("stable", "data")) {
                     "A failed list-source iteration partially replaced existing NBT values"
                 }
 
