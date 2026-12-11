@@ -308,11 +308,9 @@ class KSLAddonScope internal constructor(
         private val onCancel: () -> Unit
     ) : BukkitTask by delegate {
         override fun cancel() {
-            try {
-                delegate.cancel()
-            } finally {
-                onCancel()
-            }
+            // The owned cleanup performs delegate.cancel(); invoking both here
+            // would cancel the same Bukkit task twice.
+            onCancel()
         }
     }
 
