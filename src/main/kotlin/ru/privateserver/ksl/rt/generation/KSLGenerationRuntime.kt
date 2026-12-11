@@ -168,6 +168,8 @@ internal class KSLGenerationManager<T : Any>(
     private val scopeFactory: (String) -> KSLRuntimeScope = { KSLRT.scope(it) }
 ) : AutoCloseable {
     private val lifecycleLock = Any()
+    /** Once shutdown starts, this manager must never publish another generation. */
+    private var closed = false
     private val active = ConcurrentHashMap<String, KSLScriptGeneration<T>>()
     private val candidates = ConcurrentHashMap<String, KSLScriptGeneration<T>>()
     private val counters = ConcurrentHashMap<String, AtomicLong>()
@@ -176,6 +178,7 @@ internal class KSLGenerationManager<T : Any>(
     fun begin(scriptId: String, sourceStamp: String, artifact: T): KSLScriptGeneration<T> {
         require(scriptId.isNotBlank()) { "scriptId must not be blank" }
         return synchronized(lifecycleLock) {
+            check(!closed) { "Generation manager is closed" }
             check(!candidates.containsKey(scriptId)) { "A generation for '$scriptId' is already initializing" }
             val number = counters.computeIfAbsent(scriptId) { AtomicLong() }.incrementAndGet()
             val generation = KSLScriptGeneration(
@@ -263,6 +266,7 @@ internal class KSLGenerationManager<T : Any>(
 
     fun closeAll() {
         val (pending, running) = synchronized(lifecycleLock) {
+            closed = true
             val pending = candidates.values.toList()
             pending.forEach { generation ->
                 if (candidates.remove(generation.scriptId, generation)) {
