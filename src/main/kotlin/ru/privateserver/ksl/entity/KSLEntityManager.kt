@@ -72,8 +72,13 @@ class KSLEntityManager(private val plugin: KotlinScriptLoaderPlugin) : Listener 
         entitiesByScript.computeIfAbsent(scriptName) { ConcurrentHashMap.newKeySet() }.add(entity.uniqueId)
         removeOnReload[entity.uniqueId] = removeEntityOnReload
         try {
-            spawnRegistrations[entity.uniqueId] = KSLScopedRegistration.bind(ownerScope) {
+            val registration = KSLScopedRegistration.bind(ownerScope) {
                 releaseSpawn(scriptName, entity.uniqueId, removeEntityOnReload)
+            }
+            spawnRegistrations[entity.uniqueId] = registration
+            // Scope closure may race with publishing the registration into the index.
+            if (ownerScope.isClosed && spawnRegistrations.remove(entity.uniqueId, registration)) {
+                registration.close()
             }
         } catch (error: IllegalStateException) {
             releaseSpawn(scriptName, entity.uniqueId, removeEntityOnReload)
