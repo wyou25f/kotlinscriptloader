@@ -1,15 +1,7 @@
 name: Deploy KSL website to GitHub Pages
 
-# Publish the current development website when its content or canonical documentation changes.
+# Deployment is intentionally manual. Do not publish website or download artifacts on pushes.
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - 'website/**'
-      - 'docs/site/**'
-      - 'docs/0*.md'
-      - '.github/workflows/pages.yml'
   workflow_dispatch:
 
 permissions:
