@@ -19,11 +19,16 @@ import java.util.concurrent.ConcurrentHashMap
 
 class KSLEntityManager(private val plugin: KotlinScriptLoaderPlugin) : Listener {
 
-    // Keyed by entity, but owned by a script: the script name is needed to drop the hook on unload,
-    // otherwise a stale lambda keeps the old script classloader alive and still fires after reload.
-    private class Hook<T>(val scriptName: String, val callback: T)
+    // Detach these registrations when an entity/task ends, not only on script unload.
+    private class Hook<T>(val scriptName: String, val callback: T) {
+        @Volatile var registration: KSLScopedRegistration? = null
+        fun release() { registration?.close(); registration = null }
+    }
 
-    private class DropSpec(val scriptName: String, val items: List<ItemStack>, val exp: Int?, val keepDefault: Boolean)
+    private class DropSpec(val scriptName: String, val items: List<ItemStack>, val exp: Int?, val keepDefault: Boolean) {
+        @Volatile var registration: KSLScopedRegistration? = null
+        fun release() { registration?.close(); registration = null }
+    }
 
     private val ownerKey = NamespacedKey(plugin, "ksl_owner")
     private val ephemeralKey = NamespacedKey(plugin, "ksl_ephemeral")
@@ -118,10 +123,10 @@ class KSLEntityManager(private val plugin: KotlinScriptLoaderPlugin) : Listener 
     }
 
     private fun dropHooks(uuid: UUID) {
-        deathHooks.remove(uuid)
-        damagedHooks.remove(uuid)
-        attackHooks.remove(uuid)
-        dropSpecs.remove(uuid)
+        deathHooks.remove(uuid)?.release()
+        damagedHooks.remove(uuid)?.release()
+        attackHooks.remove(uuid)?.release()
+        dropSpecs.remove(uuid)?.release()
     }
 
     // PDC data can be changed by other plugins. Never leave a UUID indexed forever
@@ -155,7 +160,7 @@ class KSLEntityManager(private val plugin: KotlinScriptLoaderPlugin) : Listener 
         val tracked = Hook(scriptName, task)
         tickTasks.computeIfAbsent(entityId) { ConcurrentHashMap.newKeySet() }.add(tracked)
         try {
-            ownerScope.onClose {
+            tracked.registration = KSLScopedRegistration.bind(ownerScope) {
                 tickTasks.computeIfPresent(entityId) { _, tasks ->
                     tasks.remove(tracked)
                     if (tasks.isEmpty()) null else tasks
@@ -171,16 +176,23 @@ class KSLEntityManager(private val plugin: KotlinScriptLoaderPlugin) : Listener 
     }
 
     fun untrackTickTask(scriptName: String, entityId: UUID, taskId: Int) {
+        val removed = mutableListOf<Hook<BukkitTask>>()
         tickTasks.computeIfPresent(entityId) { _, tasks ->
-            tasks.removeIf { it.scriptName == scriptName && it.callback.taskId == taskId }
+            tasks.removeIf { tracked ->
+                (tracked.scriptName == scriptName && tracked.callback.taskId == taskId).also {
+                    if (it) removed += tracked
+                }
+            }
             if (tasks.isEmpty()) null else tasks
         }
+        removed.forEach { it.release() }
     }
 
     private fun cancelTickTasks(entityId: UUID) {
         tickTasks.remove(entityId)?.forEach { tracked ->
             tracked.callback.cancel()
             plugin.untrackTask(tracked.scriptName, tracked.callback.taskId)
+            tracked.release()
         }
     }
 
@@ -196,7 +208,7 @@ class KSLEntityManager(private val plugin: KotlinScriptLoaderPlugin) : Listener 
         val uuid = entity.uniqueId
         val hook = Hook(scriptName, callback)
         deathHooks[uuid] = hook
-        bindHookCleanup(ownerScope) { deathHooks.remove(uuid, hook) }
+        hook.registration = KSLScopedRegistration.bind(ownerScope) { deathHooks.remove(uuid, hook) }
     }
 
     fun setDamagedCallback(scriptName: String, entity: LivingEntity, callback: (LivingEntity, EntityDamageEvent) -> Unit) =
@@ -211,7 +223,7 @@ class KSLEntityManager(private val plugin: KotlinScriptLoaderPlugin) : Listener 
         val uuid = entity.uniqueId
         val hook = Hook(scriptName, callback)
         damagedHooks[uuid] = hook
-        bindHookCleanup(ownerScope) { damagedHooks.remove(uuid, hook) }
+        hook.registration = KSLScopedRegistration.bind(ownerScope) { damagedHooks.remove(uuid, hook) }
     }
 
     fun setAttackCallback(scriptName: String, entity: LivingEntity, callback: (LivingEntity, EntityDamageByEntityEvent) -> Unit) =
@@ -226,7 +238,7 @@ class KSLEntityManager(private val plugin: KotlinScriptLoaderPlugin) : Listener 
         val uuid = entity.uniqueId
         val hook = Hook(scriptName, callback)
         attackHooks[uuid] = hook
-        bindHookCleanup(ownerScope) { attackHooks.remove(uuid, hook) }
+        hook.registration = KSLScopedRegistration.bind(ownerScope) { attackHooks.remove(uuid, hook) }
     }
 
     fun setDrops(scriptName: String, entity: LivingEntity, items: List<ItemStack>, exp: Int?, keepDefault: Boolean) =
@@ -243,19 +255,7 @@ class KSLEntityManager(private val plugin: KotlinScriptLoaderPlugin) : Listener 
         val uuid = entity.uniqueId
         val spec = DropSpec(scriptName, items.map { it.clone() }, exp, keepDefault)
         dropSpecs[uuid] = spec
-        bindHookCleanup(ownerScope) { dropSpecs.remove(uuid, spec) }
-    }
-
-    private inline fun bindHookCleanup(
-        ownerScope: ru.privateserver.ksl.rt.KSLRuntimeScope,
-        crossinline cleanup: () -> Unit
-    ) {
-        try {
-            ownerScope.onClose { cleanup() }
-        } catch (error: IllegalStateException) {
-            cleanup()
-            throw error
-        }
+        spec.registration = KSLScopedRegistration.bind(ownerScope) { dropSpecs.remove(uuid, spec) }
     }
 
     fun ownerOf(entity: LivingEntity): String? =
@@ -281,14 +281,18 @@ class KSLEntityManager(private val plugin: KotlinScriptLoaderPlugin) : Listener 
             removeOnReload.containsKey(uuid)
         if (hooksIdle() && !tracked) return
         dropSpecs.remove(uuid)?.let { spec ->
-            if (!spec.keepDefault) event.drops.clear()
-            event.drops.addAll(spec.items.map { it.clone() })
-            spec.exp?.let { event.droppedExp = it }
+            try {
+                if (!spec.keepDefault) event.drops.clear()
+                event.drops.addAll(spec.items.map { it.clone() })
+                spec.exp?.let { event.droppedExp = it }
+            } finally {
+                spec.release()
+            }
         }
         // The mob is gone after this event; its damage hooks would only be dead weight.
-        damagedHooks.remove(uuid)
-        attackHooks.remove(uuid)
-        val hook = deathHooks.remove(uuid)
+        damagedHooks.remove(uuid)?.release()
+        attackHooks.remove(uuid)?.release()
+        val hook = deathHooks.remove(uuid)?.also { it.release() }
         // Death is terminal for a scripted living entity. Release its in-memory ownership
         // immediately instead of relying on a later EntityRemoveEvent ordering.
         removeOnReload.remove(uuid)
@@ -349,6 +353,15 @@ class KSLEntityManager(private val plugin: KotlinScriptLoaderPlugin) : Listener 
         Bukkit.getScheduler().runTask(plugin, Runnable { orphans.forEach { if (it.isValid) it.remove() } })
     }
 
+    private fun <T> removeHooksForScript(
+        hooks: ConcurrentHashMap<UUID, Hook<T>>,
+        scriptName: String
+    ) {
+        hooks.entries.toList().forEach { (uuid, hook) ->
+            if (hook.scriptName == scriptName && hooks.remove(uuid, hook)) hook.release()
+        }
+    }
+
     fun cleanupForScript(scriptName: String) {
         tickTasks.entries.toList().forEach { (uuid, tasks) ->
             tasks.filter { it.scriptName == scriptName }.forEach { tracked ->
@@ -357,10 +370,12 @@ class KSLEntityManager(private val plugin: KotlinScriptLoaderPlugin) : Listener 
                 untrackTickTask(scriptName, uuid, tracked.callback.taskId)
             }
         }
-        deathHooks.values.removeIf { it.scriptName == scriptName }
-        damagedHooks.values.removeIf { it.scriptName == scriptName }
-        attackHooks.values.removeIf { it.scriptName == scriptName }
-        dropSpecs.values.removeIf { it.scriptName == scriptName }
+        removeHooksForScript(deathHooks, scriptName)
+        removeHooksForScript(damagedHooks, scriptName)
+        removeHooksForScript(attackHooks, scriptName)
+        dropSpecs.entries.toList().forEach { (uuid, spec) ->
+            if (spec.scriptName == scriptName && dropSpecs.remove(uuid, spec)) spec.release()
+        }
         val ids = entitiesByScript.remove(scriptName) ?: return
         ids.forEach { uuid ->
             cancelTickTasks(uuid)
