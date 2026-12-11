@@ -105,7 +105,7 @@ class KSLNBTCompoundTest {
                 "getKeys" -> values.keys.toSet()
                 "hasTag" -> values.containsKey(key)
                 "getString" -> values[key] as? String
-                "getUUID", "getItemStack", "getItemStackArray", "getByteArray", "getIntArray", "getLongArray", "getType" -> null
+                "getUUID", "getItemStack", "getItemStackArray", "getType" -> null
                 "getByte" -> values[key] as? Byte ?: 0.toByte()
                 "getShort" -> values[key] as? Short ?: 0.toShort()
                 "getInteger" -> values[key] as? Int ?: 0
