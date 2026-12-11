@@ -1,7 +1,6 @@
 package ru.privateserver.ksl.entity
 
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import ru.privateserver.ksl.rt.KSLRuntimeScope
@@ -50,6 +49,6 @@ class KSLScopedRegistrationTest {
 
         assertTrue(failure is IllegalStateException)
         assertEquals(1, calls.get())
-        assertFalse(scope.isClosed.not())
+        assertTrue(scope.isClosed)
     }
 }
