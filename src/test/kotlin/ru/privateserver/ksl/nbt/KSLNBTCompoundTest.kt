@@ -66,6 +66,31 @@ class KSLNBTCompoundTest {
     }
 
     @Test
+    fun nestedPathHelpersCoverPrimitiveTypesArraysAndRemoval() {
+        val nbt = KSLNBTCompound(fakeNbt())
+        nbt.setByteAt("profile.flags.mask", 3)
+        nbt.setShortAt("profile.stats.rank", 12)
+        nbt.setFloatAt("profile.stats.progress", 0.75f)
+        nbt.setByteArrayAt("profile.data.bytes", byteArrayOf(1, 2))
+        nbt.setIntArrayAt("profile.data.ids", intArrayOf(4, 5))
+        nbt.setLongArrayAt("profile.data.timestamps", longArrayOf(6L, 7L))
+
+        assertEquals(3.toByte(), nbt.byteAt("profile.flags.mask"))
+        assertEquals(12.toShort(), nbt.shortAt("profile.stats.rank"))
+        assertEquals(0.75f, nbt.floatAt("profile.stats.progress"))
+        assertEquals(listOf<Byte>(1, 2), nbt.byteArrayAt("profile.data.bytes")?.toList())
+        assertEquals(listOf(4, 5), nbt.intArrayAt("profile.data.ids")?.toList())
+        assertEquals(listOf(6L, 7L), nbt.longArrayAt("profile.data.timestamps")?.toList())
+        assertTrue(nbt.hasAt("profile.stats.rank"))
+        assertNull(nbt.typeAt("profile.stats.missing"))
+
+        assertTrue(nbt.removeAt("profile.stats.rank"))
+        assertFalse(nbt.removeAt("profile.stats.rank"))
+        assertFalse(nbt.removeAt("profile.missing.value"))
+        assertNull(nbt.intAt("profile.stats.rank"))
+    }
+
+    @Test
     fun nestedPathHelpersRejectUnsafeSegments() {
         val nbt = KSLNBTCompound(fakeNbt())
         assertThrows(IllegalArgumentException::class.java) { nbt.setStringAt("../outside", "x") }
@@ -81,10 +106,17 @@ class KSLNBTCompoundTest {
                 "hasTag" -> values.containsKey(key)
                 "getString" -> values[key] as? String
                 "getUUID", "getItemStack", "getItemStackArray", "getByteArray", "getIntArray", "getLongArray", "getType" -> null
+                "getByte" -> values[key] as? Byte ?: 0.toByte()
+                "getShort" -> values[key] as? Short ?: 0.toShort()
                 "getInteger" -> values[key] as? Int ?: 0
+                "getFloat" -> values[key] as? Float ?: 0f
                 "getDouble" -> values[key] as? Double ?: 0.0
                 "getBoolean" -> values[key] as? Boolean ?: false
-                "setString", "setInteger", "setDouble", "setBoolean" -> { values[key!!] = args[1]; null }
+                "getByteArray" -> values[key] as? ByteArray
+                "getIntArray" -> values[key] as? IntArray
+                "getLongArray" -> values[key] as? LongArray
+                "setString", "setByte", "setShort", "setInteger", "setFloat", "setDouble", "setBoolean",
+                "setUUID", "setByteArray", "setIntArray", "setLongArray" -> { values[key!!] = args[1]; null }
                 "getCompound" -> values[key] as? ReadWriteNBT
                 "getOrCreateCompound" -> values.getOrPut(key!!) { fakeNbt() } as ReadWriteNBT
                 "removeKey" -> { values.remove(key); null }
