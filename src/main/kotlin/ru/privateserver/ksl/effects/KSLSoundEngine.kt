@@ -85,7 +85,9 @@ class KSLSoundSpec internal constructor(
         val at = location.clone()
         requireFiniteLocation(at)
         val recipients = world.getNearbyPlayers(at, radius)
-        recipients.forEach { it.playSound(at, key, category, volume, resolvedPitch()) }
+        // One spatial sound event must use the same randomized pitch for every recipient.
+        val soundPitch = resolvedPitch()
+        recipients.forEach { it.playSound(at, key, category, volume, soundPitch) }
         return recipients.size
     }
 
