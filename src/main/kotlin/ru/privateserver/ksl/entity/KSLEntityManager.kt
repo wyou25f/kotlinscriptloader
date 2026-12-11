@@ -207,7 +207,7 @@ class KSLEntityManager(private val plugin: KotlinScriptLoaderPlugin) : Listener 
     ) {
         val uuid = entity.uniqueId
         val hook = Hook(scriptName, callback)
-        deathHooks[uuid] = hook
+        deathHooks.put(uuid, hook)?.release()
         hook.registration = KSLScopedRegistration.bind(ownerScope) { deathHooks.remove(uuid, hook) }
     }
 
@@ -222,7 +222,7 @@ class KSLEntityManager(private val plugin: KotlinScriptLoaderPlugin) : Listener 
     ) {
         val uuid = entity.uniqueId
         val hook = Hook(scriptName, callback)
-        damagedHooks[uuid] = hook
+        damagedHooks.put(uuid, hook)?.release()
         hook.registration = KSLScopedRegistration.bind(ownerScope) { damagedHooks.remove(uuid, hook) }
     }
 
@@ -237,7 +237,7 @@ class KSLEntityManager(private val plugin: KotlinScriptLoaderPlugin) : Listener 
     ) {
         val uuid = entity.uniqueId
         val hook = Hook(scriptName, callback)
-        attackHooks[uuid] = hook
+        attackHooks.put(uuid, hook)?.release()
         hook.registration = KSLScopedRegistration.bind(ownerScope) { attackHooks.remove(uuid, hook) }
     }
 
@@ -254,7 +254,7 @@ class KSLEntityManager(private val plugin: KotlinScriptLoaderPlugin) : Listener 
     ) {
         val uuid = entity.uniqueId
         val spec = DropSpec(scriptName, items.map { it.clone() }, exp, keepDefault)
-        dropSpecs[uuid] = spec
+        dropSpecs.put(uuid, spec)?.release()
         spec.registration = KSLScopedRegistration.bind(ownerScope) { dropSpecs.remove(uuid, spec) }
     }
 
