@@ -1,6 +1,7 @@
 package ru.privateserver.ksl.entity
 
 import ru.privateserver.ksl.rt.KSLRuntimeScope
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Detachable link between a short-lived resource and its owning runtime scope.
@@ -21,12 +22,14 @@ internal class KSLScopedRegistration private constructor(
 
     companion object {
         fun bind(scope: KSLRuntimeScope, cleanup: () -> Unit): KSLScopedRegistration {
+            val cleaned = AtomicBoolean(false)
+            val action = { if (cleaned.compareAndSet(false, true)) cleanup() }
             return try {
-                KSLScopedRegistration(scope.onClose(cleanup))
+                KSLScopedRegistration(scope.onClose(action))
             } catch (error: IllegalStateException) {
-                // KSLRuntimeScope runs the callback immediately when already closed.
-                // Keep this fallback idempotent for any alternate scope implementation.
-                cleanup()
+                // Also handles resource-limit rejection; the atomic guard prevents
+                // duplicate cleanup when a closed scope already ran the callback.
+                action()
                 throw error
             }
         }
