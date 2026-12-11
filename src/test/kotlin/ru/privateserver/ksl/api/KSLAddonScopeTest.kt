@@ -186,6 +186,35 @@ class KSLAddonScopeTest {
     }
 
     @Test
+    fun explicitlyCancelledBukkitTaskIsRemovedFromAddonScope() {
+        val scope = scope()
+        val cancelled = java.util.concurrent.atomic.AtomicInteger()
+        val task = java.lang.reflect.Proxy.newProxyInstance(
+            org.bukkit.scheduler.BukkitTask::class.java.classLoader,
+            arrayOf(org.bukkit.scheduler.BukkitTask::class.java)
+        ) { _, method, _ ->
+            when (method.name) {
+                "cancel" -> {
+                    cancelled.incrementAndGet()
+                    null
+                }
+                "isCancelled" -> cancelled.get() > 0
+                else -> null
+            }
+        } as org.bukkit.scheduler.BukkitTask
+
+        val tracked = scope.track(task)
+        assertEquals(1, scope.resourceCount)
+
+        tracked.cancel()
+
+        assertEquals(0, scope.resourceCount)
+        assertEquals(1, cancelled.get())
+        scope.close()
+        assertEquals(1, cancelled.get(), "cancelled task should not be cancelled again during addon unload")
+    }
+
+    @Test
     fun closingScopeBeforeOneShotTaskRunsCancelsItsScheduledHandle() {
         val scope = scope()
         var scheduled: Runnable? = null
