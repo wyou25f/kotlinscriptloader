@@ -78,6 +78,23 @@ open class KSLNBTView internal constructor(protected val handle: ReadableNBT) {
     fun booleanAt(path: String): Boolean? = atPath(path) { parent, key ->
         if (parent.hasTag(key)) parent.getBoolean(key) else null
     }
+    fun byteAt(path: String): Byte? = atPath(path) { parent, key ->
+        if (parent.hasTag(key)) parent.getByte(key) else null
+    }
+    fun shortAt(path: String): Short? = atPath(path) { parent, key ->
+        if (parent.hasTag(key)) parent.getShort(key) else null
+    }
+    fun floatAt(path: String): Float? = atPath(path) { parent, key ->
+        if (parent.hasTag(key)) parent.getFloat(key) else null
+    }
+    fun uuidAt(path: String): UUID? = atPath(path) { parent, key -> parent.getUUID(key) }
+    fun byteArrayAt(path: String): ByteArray? = atPath(path) { parent, key -> parent.getByteArray(key) }
+    fun intArrayAt(path: String): IntArray? = atPath(path) { parent, key -> parent.getIntArray(key) }
+    fun longArrayAt(path: String): LongArray? = atPath(path) { parent, key -> parent.getLongArray(key) }
+    fun hasAt(path: String): Boolean = atPath(path) { parent, key -> parent.hasTag(key) } ?: false
+    fun typeAt(path: String): String? = atPath(path) { parent, key ->
+        if (parent.hasTag(key)) parent.getType(key)?.getName() else null
+    }
 
     fun compoundAt(path: String): KSLNBTView? {
         val segments = KSLNBTPathPolicy.parse(path)
@@ -129,6 +146,13 @@ class KSLNBTCompound internal constructor(private val writable: ReadWriteNBT) : 
     fun setLongAt(path: String, value: Long) = setAt(path) { parent, key -> parent.setLong(key, value) }
     fun setDoubleAt(path: String, value: Double) = setAt(path) { parent, key -> parent.setDouble(key, value) }
     fun setBooleanAt(path: String, value: Boolean) = setAt(path) { parent, key -> parent.setBoolean(key, value) }
+    fun setByteAt(path: String, value: Byte) = setAt(path) { parent, key -> parent.setByte(key, value) }
+    fun setShortAt(path: String, value: Short) = setAt(path) { parent, key -> parent.setShort(key, value) }
+    fun setFloatAt(path: String, value: Float) = setAt(path) { parent, key -> parent.setFloat(key, value) }
+    fun setUuidAt(path: String, value: UUID) = setAt(path) { parent, key -> parent.setUuid(key, value) }
+    fun setByteArrayAt(path: String, value: ByteArray) = setAt(path) { parent, key -> parent.setByteArray(key, value) }
+    fun setIntArrayAt(path: String, value: IntArray) = setAt(path) { parent, key -> parent.setIntArray(key, value) }
+    fun setLongArrayAt(path: String, value: LongArray) = setAt(path) { parent, key -> parent.setLongArray(key, value) }
 
     fun setString(key: String, value: String) = writable.setString(key, value)
     fun setByte(key: String, value: Byte) = writable.setByte(key, value)
@@ -198,6 +222,20 @@ class KSLNBTCompound internal constructor(private val writable: ReadWriteNBT) : 
         writable.removeKey(key)
         return true
     }
+
+    /** Removes a nested leaf. Missing parents or leaves return false without creating compounds. */
+    fun removeAt(path: String): Boolean {
+        val segments = KSLNBTPathPolicy.parse(path)
+        var parent: ReadWriteNBT = writable
+        for (index in 0 until segments.lastIndex) {
+            parent = parent.getCompound(segments[index]) ?: return false
+        }
+        val key = segments.last()
+        if (!parent.hasTag(key)) return false
+        parent.removeKey(key)
+        return true
+    }
+
     fun getOrCreateCompound(key: String): KSLNBTCompound = KSLNBTCompound(writable.getOrCreateCompound(key))
     fun merge(snbt: String) = mergeValidated(snbt, KSLNBTLimits.DEFAULT)
 
