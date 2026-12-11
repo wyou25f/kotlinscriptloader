@@ -1,5 +1,7 @@
 package ru.privateserver.ksl
 
+import ru.privateserver.ksl.entity.KSLScopedRegistration
+
 import org.bukkit.scheduler.BukkitTask
 import org.bukkit.Bukkit
 import org.bukkit.NamespacedKey
