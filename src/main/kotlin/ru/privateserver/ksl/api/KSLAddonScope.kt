@@ -295,12 +295,31 @@ class KSLAddonScope internal constructor(
             task.cancel()
             release(cleanup)
         }
-        return task
+        return ScopedBukkitTask(task) { release(cleanup) }
+    }
+
+    /**
+     * A returned BukkitTask is itself a public cancellation handle. Wrap it so
+     * explicit cancellation releases the scope's callback immediately instead
+     * of retaining it until addon unload.
+     */
+    private class ScopedBukkitTask(
+        private val delegate: BukkitTask,
+        private val onCancel: () -> Unit
+    ) : BukkitTask by delegate {
+        override fun cancel() {
+            try {
+                delegate.cancel()
+            } finally {
+                onCancel()
+            }
+        }
     }
 
     private fun track(task: BukkitTask): BukkitTask {
-        own(AutoCloseable { task.cancel() })
-        return task
+        val cleanup = AutoCloseable { task.cancel() }
+        own(cleanup)
+        return ScopedBukkitTask(task) { release(cleanup) }
     }
 
     /**
