@@ -214,6 +214,52 @@ class KSLGenerationRuntimeTest {
     }
 
     @Test
+    fun `close waits for candidate initialization before disposing its scope`() {
+        val manager = manager()
+        val candidate = manager.begin("lifecycle/shutdown-race", "stamp", "compiled")
+        val initializerEntered = CountDownLatch(1)
+        val allowInitializerToFinish = CountDownLatch(1)
+        val closeStarted = CountDownLatch(1)
+        val executor = Executors.newFixedThreadPool(2)
+
+        try {
+            val initialization = executor.submit {
+                manager.withCandidate(candidate) {
+                    candidate.scope.onClose { }
+                    initializerEntered.countDown()
+                    check(allowInitializerToFinish.await(5, TimeUnit.SECONDS)) {
+                        "Timed out waiting to finish candidate initialization"
+                    }
+                }
+            }
+
+            assertTrue(initializerEntered.await(5, TimeUnit.SECONDS))
+            val closing = executor.submit {
+                closeStarted.countDown()
+                manager.closeAll()
+            }
+
+            assertTrue(closeStarted.await(5, TimeUnit.SECONDS))
+            assertThrows(java.util.concurrent.TimeoutException::class.java) {
+                closing.get(100, TimeUnit.MILLISECONDS)
+            }
+            assertFalse(candidate.scope.isClosed, "scope must remain available while initialization is running")
+
+            allowInitializerToFinish.countDown()
+            initialization.get(5, TimeUnit.SECONDS)
+            closing.get(5, TimeUnit.SECONDS)
+
+            assertTrue(candidate.scope.isClosed)
+            assertEquals(KSLGenerationState.FAILED, candidate.state)
+            assertTrue(manager.snapshots().isEmpty())
+        } finally {
+            allowInitializerToFinish.countDown()
+            executor.shutdownNow()
+            manager.closeAll()
+        }
+    }
+
+    @Test
     fun `closed manager rejects new generations without allocating a scope`() {
         val scopes = mutableListOf<KSLRuntimeScope>()
         val manager = KSLGenerationManager<String> { name ->
