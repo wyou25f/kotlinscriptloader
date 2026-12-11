@@ -316,7 +316,7 @@ class KSLAddonScope internal constructor(
         }
     }
 
-    private fun track(task: BukkitTask): BukkitTask {
+    internal fun track(task: BukkitTask): BukkitTask {
         val cleanup = AutoCloseable { task.cancel() }
         own(cleanup)
         return ScopedBukkitTask(task) { release(cleanup) }
