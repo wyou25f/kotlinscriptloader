@@ -39,6 +39,7 @@ class KSLNBTCompoundTest {
         assertNull(nbt.intArray("missing"))
         assertNull(nbt.longArray("missing"))
         assertNull(nbt.type("missing"))
+        nbt.getOrCreateCompound("nested")
         assertNull(nbt.stringAt("nested.missing"))
         assertNull(nbt.intAt("nested.missing"))
         assertNull(nbt.itemStackAt("nested.item"))
