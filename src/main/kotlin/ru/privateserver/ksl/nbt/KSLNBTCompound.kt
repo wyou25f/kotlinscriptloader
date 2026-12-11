@@ -149,7 +149,7 @@ class KSLNBTCompound internal constructor(private val writable: ReadWriteNBT) : 
     fun setByteAt(path: String, value: Byte) = setAt(path) { parent, key -> parent.setByte(key, value) }
     fun setShortAt(path: String, value: Short) = setAt(path) { parent, key -> parent.setShort(key, value) }
     fun setFloatAt(path: String, value: Float) = setAt(path) { parent, key -> parent.setFloat(key, value) }
-    fun setUuidAt(path: String, value: UUID) = setAt(path) { parent, key -> parent.setUuid(key, value) }
+    fun setUuidAt(path: String, value: UUID) = setAt(path) { parent, key -> parent.setUUID(key, value) }
     fun setByteArrayAt(path: String, value: ByteArray) = setAt(path) { parent, key -> parent.setByteArray(key, value) }
     fun setIntArrayAt(path: String, value: IntArray) = setAt(path) { parent, key -> parent.setIntArray(key, value) }
     fun setLongArrayAt(path: String, value: LongArray) = setAt(path) { parent, key -> parent.setLongArray(key, value) }
