@@ -4,7 +4,6 @@ import ru.privateserver.ksl.rt.KSLRT
 import ru.privateserver.ksl.rt.KSLRuntimeScope
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 
 /**
@@ -256,6 +255,9 @@ internal class KSLGenerationManager<T : Any>(
     }
 
     fun fail(generation: KSLScriptGeneration<T>, error: Throwable? = null) {
+        check(evaluating.get() !== generation) {
+            "Generation ${generation.scriptId}#${generation.number} cannot be failed from inside its own evaluation"
+        }
         synchronized(lifecycleLock) {
             check(candidates.remove(generation.scriptId, generation)) {
                 "Generation ${generation.scriptId}#${generation.number} is not a registered candidate"
