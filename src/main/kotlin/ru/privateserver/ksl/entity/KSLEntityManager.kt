@@ -37,6 +37,7 @@ class KSLEntityManager(private val plugin: KotlinScriptLoaderPlugin) : Listener 
 
     private val entitiesByScript = ConcurrentHashMap<String, MutableSet<UUID>>()
     private val removeOnReload = ConcurrentHashMap<UUID, Boolean>()
+    private val spawnRegistrations = ConcurrentHashMap<UUID, KSLScopedRegistration>()
 
     private val deathHooks = ConcurrentHashMap<UUID, Hook<(LivingEntity, Player?) -> Unit>>()
     private val damagedHooks = ConcurrentHashMap<UUID, Hook<(LivingEntity, EntityDamageEvent) -> Unit>>()
@@ -71,7 +72,9 @@ class KSLEntityManager(private val plugin: KotlinScriptLoaderPlugin) : Listener 
         entitiesByScript.computeIfAbsent(scriptName) { ConcurrentHashMap.newKeySet() }.add(entity.uniqueId)
         removeOnReload[entity.uniqueId] = removeEntityOnReload
         try {
-            ownerScope.onClose { releaseSpawn(scriptName, entity.uniqueId, removeEntityOnReload) }
+            spawnRegistrations[entity.uniqueId] = KSLScopedRegistration.bind(ownerScope) {
+                releaseSpawn(scriptName, entity.uniqueId, removeEntityOnReload)
+            }
         } catch (error: IllegalStateException) {
             releaseSpawn(scriptName, entity.uniqueId, removeEntityOnReload)
             // The scope rejected this newly-created entity. Even removeOnReload=false
@@ -82,6 +85,7 @@ class KSLEntityManager(private val plugin: KotlinScriptLoaderPlugin) : Listener 
     }
 
     private fun releaseSpawn(scriptName: String, entityId: UUID, removeEntityOnReload: Boolean) {
+        spawnRegistrations.remove(entityId)?.close()
         var wasTracked = false
         entitiesByScript.computeIfPresent(scriptName) { _, ids ->
             wasTracked = ids.remove(entityId)
@@ -121,6 +125,7 @@ class KSLEntityManager(private val plugin: KotlinScriptLoaderPlugin) : Listener 
             if (ids.isEmpty()) null else ids
         }
         removeOnReload.remove(uuid)
+        spawnRegistrations.remove(uuid)?.close()
         dropHooks(uuid)
     }
 
@@ -298,6 +303,7 @@ class KSLEntityManager(private val plugin: KotlinScriptLoaderPlugin) : Listener 
         // Death is terminal for a scripted living entity. Release its in-memory ownership
         // immediately instead of relying on a later EntityRemoveEvent ordering.
         removeOnReload.remove(uuid)
+        spawnRegistrations.remove(uuid)?.close()
         cancelTickTasks(uuid)
         untrackEntity(uuid, owner)
         hook?.let { runHook(it.scriptName, "entity onDeath") { it.callback(event.entity, event.entity.killer) } }
@@ -334,6 +340,7 @@ class KSLEntityManager(private val plugin: KotlinScriptLoaderPlugin) : Listener 
         // Hooks can exist for entities we never spawned, so this must not depend on the owner tag.
         dropHooks(uuid)
         removeOnReload.remove(uuid)
+        spawnRegistrations.remove(uuid)?.close()
         cancelTickTasks(uuid)
         untrackEntity(uuid, ownerOf(entity))
     }
@@ -380,6 +387,7 @@ class KSLEntityManager(private val plugin: KotlinScriptLoaderPlugin) : Listener 
         }
         val ids = entitiesByScript.remove(scriptName) ?: return
         ids.forEach { uuid ->
+            spawnRegistrations.remove(uuid)?.close()
             cancelTickTasks(uuid)
             val shouldRemove = removeOnReload.remove(uuid) ?: true
             if (shouldRemove) {
