@@ -2,7 +2,9 @@ package ru.privateserver.ksl.rt.generation
 
 import ru.privateserver.ksl.rt.KSLRT
 import ru.privateserver.ksl.rt.KSLRuntimeScope
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 
 /**
@@ -31,6 +33,7 @@ internal class KSLScriptGeneration<T : Any> internal constructor(
 ) {
     private val stateLock = Any()
     private var initializationInProgress = false
+    private val initializationFinished = CountDownLatch(1)
 
     @Volatile
     var state: KSLGenerationState = KSLGenerationState.CREATED
@@ -55,7 +58,30 @@ internal class KSLScriptGeneration<T : Any> internal constructor(
     internal fun endInitialization() {
         synchronized(stateLock) {
             if (state == KSLGenerationState.INITIALIZING) initializationInProgress = false
+            initializationFinished.countDown()
         }
+    }
+
+    /**
+     * Waits for an initializer that has already started. A candidate that has not
+     * entered initialization yet can be failed immediately by its owner.
+     */
+    internal fun awaitInitialization() {
+        val waitForInitializer = synchronized(stateLock) {
+            state == KSLGenerationState.INITIALIZING && initializationInProgress
+        }
+        if (!waitForInitializer) return
+
+        var interrupted = false
+        while (true) {
+            try {
+                initializationFinished.await()
+                break
+            } catch (_: InterruptedException) {
+                interrupted = true
+            }
+        }
+        if (interrupted) Thread.currentThread().interrupt()
     }
 
     internal fun markActive() {
@@ -234,8 +260,9 @@ internal class KSLGenerationManager<T : Any>(
             check(candidates.remove(generation.scriptId, generation)) {
                 "Generation ${generation.scriptId}#${generation.number} is not a registered candidate"
             }
-            generation.markFailed(error)
         }
+        generation.awaitInitialization()
+        generation.markFailed(error)
         generation.closeFailedScope()
     }
 
@@ -265,19 +292,22 @@ internal class KSLGenerationManager<T : Any>(
     fun scriptIds(): Set<String> = active.keys + candidates.keys
 
     fun closeAll() {
+        check(evaluating.get() == null) {
+            "Generation manager cannot be closed from inside candidate evaluation"
+        }
         val (pending, running) = synchronized(lifecycleLock) {
             closed = true
             val pending = candidates.values.toList()
-            pending.forEach { generation ->
-                if (candidates.remove(generation.scriptId, generation)) {
-                    generation.markFailed(IllegalStateException("KSL is shutting down"))
-                }
-            }
+            pending.forEach { candidates.remove(it.scriptId, it) }
             val running = active.values.toList()
             active.clear()
             pending to running
         }
-        pending.forEach { it.closeFailedScope() }
+        pending.forEach { generation ->
+            generation.awaitInitialization()
+            generation.markFailed(IllegalStateException("KSL is shutting down"))
+            generation.closeFailedScope()
+        }
         running.forEach { it.retire() }
     }
 
