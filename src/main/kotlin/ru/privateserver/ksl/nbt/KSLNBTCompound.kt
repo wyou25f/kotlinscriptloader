@@ -91,6 +91,8 @@ open class KSLNBTView internal constructor(protected val handle: ReadableNBT) {
     fun byteArrayAt(path: String): ByteArray? = atPath(path) { parent, key -> parent.getByteArray(key) }
     fun intArrayAt(path: String): IntArray? = atPath(path) { parent, key -> parent.getIntArray(key) }
     fun longArrayAt(path: String): LongArray? = atPath(path) { parent, key -> parent.getLongArray(key) }
+    fun itemStackAt(path: String): ItemStack? = atPath(path) { parent, key -> parent.getItemStack(key) }
+    fun itemStackArrayAt(path: String): Array<ItemStack>? = atPath(path) { parent, key -> parent.getItemStackArray(key) }
     fun hasAt(path: String): Boolean = atPath(path) { parent, key -> parent.hasTag(key) } ?: false
     fun typeAt(path: String): String? = atPath(path) { parent, key ->
         if (parent.hasTag(key)) parent.getType(key)?.getName() else null
@@ -153,6 +155,9 @@ class KSLNBTCompound internal constructor(private val writable: ReadWriteNBT) : 
     fun setByteArrayAt(path: String, value: ByteArray) = setAt(path) { parent, key -> parent.setByteArray(key, value) }
     fun setIntArrayAt(path: String, value: IntArray) = setAt(path) { parent, key -> parent.setIntArray(key, value) }
     fun setLongArrayAt(path: String, value: LongArray) = setAt(path) { parent, key -> parent.setLongArray(key, value) }
+    fun setItemStackAt(path: String, value: ItemStack) = setAt(path) { parent, key -> parent.setItemStack(key, value) }
+    fun setItemStackArrayAt(path: String, value: Array<ItemStack>) =
+        setAt(path) { parent, key -> parent.setItemStackArray(key, value) }
 
     fun setString(key: String, value: String) = writable.setString(key, value)
     fun setByte(key: String, value: Byte) = writable.setByte(key, value)
