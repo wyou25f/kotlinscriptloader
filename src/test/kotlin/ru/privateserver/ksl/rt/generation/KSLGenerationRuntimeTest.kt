@@ -214,6 +214,23 @@ class KSLGenerationRuntimeTest {
     }
 
     @Test
+    fun `closed manager rejects new generations without allocating a scope`() {
+        val scopes = mutableListOf<KSLRuntimeScope>()
+        val manager = KSLGenerationManager<String> { name ->
+            KSLRuntimeScope(name).also(scopes::add)
+        }
+
+        manager.close()
+
+        assertThrows(IllegalStateException::class.java) {
+            manager.begin("after-shutdown", "stamp", "compiled")
+        }
+
+        assertTrue(scopes.isEmpty(), "a closed manager must reject before allocating a generation scope")
+        assertTrue(manager.snapshots().isEmpty())
+    }
+
+    @Test
     fun `closeAll disposes candidates and active generations exactly once`() {
         val manager = manager()
         val active = manager.begin("lifecycle/active", "one", "compiled-one")
