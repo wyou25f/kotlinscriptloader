@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.lang.reflect.InvocationHandler
 import java.lang.reflect.Proxy
+import java.util.UUID
 
 class KSLNBTCompoundTest {
     @Test
@@ -91,6 +92,17 @@ class KSLNBTCompoundTest {
     }
 
     @Test
+    fun nestedPathHelpersReadAndWriteUuidValues() {
+        val nbt = KSLNBTCompound(fakeNbt())
+        val owner = UUID.fromString("123e4567-e89b-12d3-a456-426614174000")
+
+        nbt.setUuidAt("profile.identity.owner", owner)
+
+        assertEquals(owner, nbt.uuidAt("profile.identity.owner"))
+        assertTrue(nbt.hasAt("profile.identity.owner"))
+    }
+
+    @Test
     fun nestedPathHelpersRejectUnsafeSegments() {
         val nbt = KSLNBTCompound(fakeNbt())
         assertThrows(IllegalArgumentException::class.java) { nbt.setStringAt("../outside", "x") }
@@ -105,7 +117,8 @@ class KSLNBTCompoundTest {
                 "getKeys" -> values.keys.toSet()
                 "hasTag" -> values.containsKey(key)
                 "getString" -> values[key] as? String
-                "getUUID", "getItemStack", "getItemStackArray", "getType" -> null
+                "getUUID" -> values[key] as? UUID
+                "getItemStack", "getItemStackArray", "getType" -> null
                 "getByte" -> values[key] as? Byte ?: 0.toByte()
                 "getShort" -> values[key] as? Short ?: 0.toShort()
                 "getInteger" -> values[key] as? Int ?: 0
