@@ -1,3 +1,9 @@
+## Typed event and service contracts
+
+- Added runtime-checked `KSLTopic<T>` and `KSLServiceKey<T>` contracts with reified Kotlin factories.
+- Added typed subscribe/publish and service registration/lookup/removal extensions. Existing string-based APIs remain compatible.
+- Added focused tests for payload validation, typed event-bus delegation and typed service lookup.
+
 ## MCP and Scheduler SPI compatibility backport
 
 - Added the optional loopback-only MCP Streamable HTTP endpoint with Bearer token authentication, strict Host/Origin validation, bounded requests, rate limiting and opt-in script reload.
