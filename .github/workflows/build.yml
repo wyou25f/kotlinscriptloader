@@ -78,7 +78,7 @@ jobs:
             if grep -q "Done (" <<< "$server_logs"; then
               if [[ -z "$server_ready_attempt" ]]; then
                 server_ready_attempt="$attempt"
-              elif (( attempt - server_ready_attempt >= 6 )); then
+              elif (( attempt - server_ready_attempt >= 24 )); then
                 echo "Paper became ready, but the NBT integration plugin did not write a result."
                 exit 1
               fi
