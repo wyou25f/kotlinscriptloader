@@ -1,3 +1,8 @@
+## Compatibility backports — PostemberDB prototype
+
+- Added the experimental PostemberDB line-protocol client with loopback-only address validation, bounded SQL/response sizes, row limits, timeouts, connection reuse and detached query results.
+- Added local TCP protocol tests. The unauthenticated, non-TLS protocol is explicitly documented as development-only and must not be exposed remotely.
+
 ## Compatibility backports — API v10
 
 - Added structured script/addon logging with administrator-controlled severity thresholds, bounded messages and fields.
