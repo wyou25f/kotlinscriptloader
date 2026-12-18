@@ -201,18 +201,32 @@ class KslPreflightAnalyzerTest {
     }
 
     @Test
-    void acceptsJavaEightForLegacyMinecraftAndJavaTwentyOneForModernMinecraft() {
+    void acceptsJavaEightForOldMinecraftAndJavaElevenForTwelveSeries() {
         var legacy = KslPreflightAnalyzer.analyze(
             "fun createAddon() = Unit",
             """
             dependencies {
-                compileOnly("org.spigotmc:spigot-api:1.12.2-R0.1-SNAPSHOT")
+                compileOnly("org.spigotmc:spigot-api:1.11.2-R0.1-SNAPSHOT")
             }
             java { sourceCompatibility = JavaVersion.VERSION_1_8 }
             """
         );
         assertTrue(legacy.stream().noneMatch(d -> d.code().equals("java-target-compatibility")));
 
+        var twelveSeries = KslPreflightAnalyzer.analyze(
+            "fun createAddon() = Unit",
+            """
+            dependencies {
+                compileOnly("io.papermc.paper:paper-api:1.12.2-R0.1-SNAPSHOT")
+            }
+            kotlin { jvmToolchain(11) }
+            """
+        );
+        assertTrue(twelveSeries.stream().noneMatch(d -> d.code().equals("java-target-compatibility")));
+    }
+
+    @Test
+    void acceptsJavaTwentyOneForModernMinecraftAndRequiresJavaTwentyFiveForTwentySixSeries() {
         var modern = KslPreflightAnalyzer.analyze(
             "fun createAddon() = Unit",
             """
@@ -223,5 +237,29 @@ class KslPreflightAnalyzerTest {
             """
         );
         assertTrue(modern.stream().noneMatch(d -> d.code().equals("java-target-compatibility")));
+
+        var twentySix = KslPreflightAnalyzer.analyze(
+            "fun createAddon() = Unit",
+            """
+            dependencies {
+                compileOnly("io.papermc.paper:paper-api:26.4.1.build.67-alpha")
+            }
+            kotlin { jvmToolchain(21) }
+            """
+        );
+        assertTrue(twentySix.stream().anyMatch(d ->
+            d.code().equals("java-target-compatibility")
+                && d.message().contains("minimum Java 25")));
+
+        var twentyFive = KslPreflightAnalyzer.analyze(
+            "fun createAddon() = Unit",
+            """
+            dependencies {
+                compileOnly("io.papermc.paper:paper-api:26.4.1.build.67-alpha")
+            }
+            kotlin { jvmToolchain(25) }
+            """
+        );
+        assertTrue(twentyFive.stream().noneMatch(d -> d.code().equals("java-target-compatibility")));
     }
 }
