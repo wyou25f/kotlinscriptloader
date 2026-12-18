@@ -243,6 +243,9 @@ val verifyShadowJar by tasks.registering {
                 "ru/privateserver/ksl/mcp/KSLMcpServer.class",
                 "ru/privateserver/ksl/mcp/KSLMcpProtocol.class",
                 "ru/privateserver/ksl/mcp/KSLMcpSecurity.class",
+                "ru/privateserver/ksl/database/postember/KSLPostemberClient.class",
+                "ru/privateserver/ksl/database/postember/KSLPostemberResult.class",
+                "ru/privateserver/ksl/database/postember/KSLPostemberException.class",
                 "ru/privateserver/ksl/rt/kslrt.class"
             )
             val missing = requiredClasses.filter { jar.getEntry(it) == null }
