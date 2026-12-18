@@ -57,11 +57,9 @@ jobs:
           cp build/paper-integration/artifacts/KSLNBTIntegration.jar "$PLUGIN_DIR/KSLNBTIntegration.jar"
           chmod 0777 "$PLUGIN_DIR"
 
-          docker run -d --name ksl-paper-26-4-integration             -e EULA=TRUE             -e TYPE=PAPER             -e VERSION=26.4.1             -e ONLINE_MODE=FALSE             -e MEMORY=1G             -v "$PLUGIN_DIR:/data/plugins" -v "$SERVER_LOG_DIR:/data/logs" itzg/minecraft-server:java25
-
           integration_passed=false
           cleanup() {
-            if [[ "$integration_passed" != "true" ]]; then
+            if [[ "$integration_passed" != "true" ]] && docker container inspect ksl-paper-26-4-integration >/dev/null 2>&1; then
               echo "----- Paper container logs -----"
               docker logs --tail 300 ksl-paper-26-4-integration 2>&1 || true
               echo "----- Paper latest.log -----"
@@ -74,6 +72,17 @@ jobs:
             docker rm -f ksl-paper-26-4-integration >/dev/null 2>&1 || true
           }
           trap cleanup EXIT
+
+          echo "----- Docker engine -----"
+          docker version
+          echo "----- Pulling Paper Java 25 image -----"
+          docker pull itzg/minecraft-server:java25
+
+          if ! docker run -d --name ksl-paper-26-4-integration -e EULA=TRUE -e TYPE=PAPER -e VERSION=26.4.1 -e ONLINE_MODE=FALSE -e MEMORY=1G -v "$PLUGIN_DIR:/data/plugins" -v "$SERVER_LOG_DIR:/data/logs" itzg/minecraft-server:java25; then
+            echo "Failed to start the Paper 26.4.1 container."
+            docker image inspect itzg/minecraft-server:java25 || true
+            exit 1
+          fi
 
           server_ready_attempt=""
           for attempt in $(seq 1 120); do
