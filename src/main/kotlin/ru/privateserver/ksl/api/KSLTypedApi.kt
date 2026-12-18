@@ -100,3 +100,6 @@ fun KSLAPI.unregisterService(key: KSLServiceKey<*>) {
 /** Subscribes to a typed topic and binds the subscription to this scope's lifetime. */
 fun <T : Any> KSLAddonScope.subscribe(topic: KSLTopic<T>, handler: (T) -> Unit): AutoCloseable =
     subscribe(topic.name) { payload -> handler(topic.cast(payload)) }
+
+/** Creates a child scope; the parent closes children in reverse creation order. */
+fun KSLAddonScope.childScope(): KSLAddonScope = child()
