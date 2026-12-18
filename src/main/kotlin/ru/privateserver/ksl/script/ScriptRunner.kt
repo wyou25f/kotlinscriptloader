@@ -64,12 +64,12 @@ internal class ScriptRunner(private val plugin: KotlinScriptLoaderPlugin) : KSLS
     private val localLibraries = KSLLocalLibraryManager(plugin)
     private val compilationConfigCache = KSLCompilationConfigCache()
     @Volatile private var activeCompilationEnvironmentStamp: String? = null
-    private val automaticCompileCacheCapacity =
+    @Suppress("DEPRECATION") // The legacy MXBean getter is available on Java 8 through current JDKs.\n    private val automaticCompileCacheCapacity =
         ru.privateserver.ksl.rt.KSLRuntimeSizing.recommendedCompileCacheEntries(
             Runtime.getRuntime().maxMemory(),
             runCatching {
                 (java.lang.management.ManagementFactory.getOperatingSystemMXBean()
-                    as? com.sun.management.OperatingSystemMXBean)?.totalMemorySize ?: -1L
+                    as? com.sun.management.OperatingSystemMXBean)?.totalPhysicalMemorySize ?: -1L
             }.getOrDefault(-1L)
         )
     private val compiledCache = KSLCompiledScriptCache<KSLCompileCacheValue>(
