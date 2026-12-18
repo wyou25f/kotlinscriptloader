@@ -913,3 +913,17 @@ api.reloadScriptFuture("events/join").thenAccept { outcome ->
 ```
 
 The future completes on the reload callback thread. Do not mutate Bukkit state there; schedule those changes on the server's main thread.
+
+
+## Addon structured logging
+
+Use `KSLAPI.createLogger` to create an addon-owned logger. The KSL runtime applies administrator log-level overrides and message-length limits.
+
+```kotlin
+private val log = api.createLogger("economy", "Economy") {
+    level = KSLLogLevel.DEBUG
+    prefix = "payments"
+}
+
+log.info("Addon started", "version" to "1.0.0")
+```
