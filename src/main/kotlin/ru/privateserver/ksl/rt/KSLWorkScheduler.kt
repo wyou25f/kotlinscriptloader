@@ -75,8 +75,18 @@ class KSLWorkScheduler(
     workers: Int,
     private val queueCapacity: Int,
     private val perScriptLimit: Int = 64,
-    private val failureHandler: ((KSLWorkFailure) -> Unit)? = null
+    private val failureHandler: ((KSLWorkFailure) -> Unit)? = null,
+    private val threadNamePrefix: String = "KSL-Worker",
+    private val workerIdleTimeoutMillis: Long = DEFAULT_WORKER_IDLE_TIMEOUT_MILLIS
 ) : AutoCloseable {
+    init {
+        require(threadNamePrefix.matches(Regex("[A-Za-z0-9][A-Za-z0-9._-]{0,23}"))) {
+            "threadNamePrefix must contain 1-24 safe ASCII characters"
+        }
+        require(workerIdleTimeoutMillis in 1L..600_000L) {
+            "workerIdleTimeoutMillis must be between 1 and 600000"
+        }
+    }
     private enum class Mode { ONCE, DELAYED, FIXED_RATE, FIXED_DELAY }
 
     private val ids = AtomicLong()
@@ -103,17 +113,17 @@ class KSLWorkScheduler(
     }
 
     private val executor = ThreadPoolExecutor(
-        workers.coerceIn(1, 64), workers.coerceIn(1, 64), 0L, TimeUnit.MILLISECONDS,
+        workers.coerceIn(1, 64), workers.coerceIn(1, 64), workerIdleTimeoutMillis, TimeUnit.MILLISECONDS,
         PriorityBlockingQueue(),
         ThreadFactory { task ->
-            Thread(task, "KSL-Worker-${threadIds.incrementAndGet()}").apply {
+            Thread(task, "${threadNamePrefix}-${threadIds.incrementAndGet()}").apply {
                 isDaemon = true
                 contextClassLoader = this@KSLWorkScheduler.javaClass.classLoader
             }
         }
     )
     private val timer = ScheduledThreadPoolExecutor(1, ThreadFactory { task ->
-        Thread(task, "KSL-Worker-Timer").apply {
+        Thread(task, "${threadNamePrefix}-Timer").apply {
             isDaemon = true
             contextClassLoader = this@KSLWorkScheduler.javaClass.classLoader
         }
@@ -583,7 +593,10 @@ class KSLWorkScheduler(
         catch (_: InterruptedException) { Thread.currentThread().interrupt() }
     }
 
-    companion object { const val HISTORY_LIMIT = 256 }
+    companion object {
+        const val HISTORY_LIMIT = 256
+        const val DEFAULT_WORKER_IDLE_TIMEOUT_MILLIS = 30_000L
+    }
 }
 
 /** Atomic per-owner quota; compute() keeps acquire/release linearizable under contention. */
