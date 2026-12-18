@@ -138,10 +138,6 @@ fun BukkitScriptContext.kslLogger(
     configure: KSLLoggerConfig.() -> Unit = {}
 ): KSLLogger = scriptLogger(name, configure)
 
-fun BukkitScriptContext.log(message: String) = scriptLogger().info(message)
-fun BukkitScriptContext.logWarn(message: String) = scriptLogger().warn(message)
-fun BukkitScriptContext.logError(message: String) = scriptLogger().error(message)
-
 
 fun BukkitScriptContext.log(message: String) = internalPlugin.logger.info("[$scriptName] $message")
 
