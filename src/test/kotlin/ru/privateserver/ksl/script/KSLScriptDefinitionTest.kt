@@ -182,7 +182,7 @@ class KSLScriptDefinitionTest {
 
         assertEquals(KSL_SCRIPT_FILE_EXTENSION, definition.fileExtension)
         assertEquals(KSLScriptCompilationConfiguration::class, definition.compilationConfiguration)
-        assertEquals("21", KSL_SCRIPT_JVM_TARGET)
+        assertEquals("25", KSL_SCRIPT_JVM_TARGET)
         assertEquals(BukkitScriptContext::class.java.name, KSL_SCRIPT_CONTEXT_CLASS)
         assertTrue("ru.privateserver.ksl.dsl.*" in KSL_SCRIPT_DEFAULT_IMPORTS)
         assertTrue("ru.privateserver.ksl.nbt.*" in KSL_SCRIPT_DEFAULT_IMPORTS)
