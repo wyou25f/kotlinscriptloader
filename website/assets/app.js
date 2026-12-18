@@ -417,5 +417,13 @@ try{
 }
 }
 
-$(".menu")?.addEventListener("click",()=>document.querySelector(".site-header nav")?.classList.toggle("open"));let cur=location.pathname.split("/").pop()||"index.html";document.querySelectorAll(".site-header nav a").forEach(a=>{if(a.getAttribute("href")==="./"+cur)a.classList.add("active")});let fn={home,about,branches,download,development,docs,source,changelog}[app?.dataset.page]||home;fn().catch(e=>{app.innerHTML='<div class="container"><h1>Ошибка загрузки</h1><p class="error">'+esc(e.message)+'</p></div>'});
+const menuButton=$(".menu"),siteNav=$(".site-header nav");
+menuButton?.addEventListener("click",()=>{
+  const isOpen=siteNav?.classList.toggle("open")??false;
+  menuButton.setAttribute("aria-expanded",String(isOpen));
+});
+siteNav?.querySelectorAll("a").forEach(link=>link.addEventListener("click",()=>{
+  siteNav.classList.remove("open");
+  menuButton?.setAttribute("aria-expanded","false");
+}));let cur=location.pathname.split("/").pop()||"index.html";document.querySelectorAll(".site-header nav a").forEach(a=>{if(a.getAttribute("href")==="./"+cur)a.classList.add("active")});let fn={home,about,branches,download,development,docs,source,changelog}[app?.dataset.page]||home;fn().catch(e=>{app.innerHTML='<div class="container"><h1>Ошибка загрузки</h1><p class="error">'+esc(e.message)+'</p></div>'});
 })();
