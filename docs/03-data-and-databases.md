@@ -1154,3 +1154,33 @@ KSLNBTFiles.save(file, document)
 `KSLNBTFiles.load` возвращает `null`, если файла ещё нет. Функция принимает обычный `File`; ограничения по умолчанию — 16 MiB сжатого файла, 64 MiB распакованных данных, 1 MiB SNBT, 64 уровня и 65 536 элементов. Ошибка записи не заменяет ранее существующий файл.
 
 
+
+
+## Bounded asynchronous JDBC API
+
+KSL runs database work on dedicated writer and reader pools. SQL values must be passed as prepared-statement parameters. Query operations are bounded by `database.query-timeout-seconds`, `database.query-max-rows`, and `database.max-batch-rows`.
+
+```kotlin
+val rows = dbQueryListAsync(
+    "SELECT id, name FROM users WHERE active = ?",
+    true
+) {
+    getLong("id") to getString("name")
+}
+
+val user = dbQueryOneAsync(
+    "SELECT id, name FROM users WHERE id = ?",
+    userId
+) {
+    getLong("id") to getString("name")
+}
+
+val saved = dbTransactionAsync {
+    execute("UPDATE wallets SET balance = balance - ? WHERE id = ?", amount, walletId)
+    execute("INSERT INTO transfers(wallet_id, amount) VALUES (?, ?)", walletId, amount)
+}
+```
+
+The row mapper must return detached values. Do not return a `ResultSet`, JDBC statement, connection, blob/clob, or row-bound stream. Database futures complete on KSL's worker threads; schedule Bukkit operations on the main thread.
+
+Remote MySQL, MariaDB and PostgreSQL connections use certificate and hostname verification by default. A non-verifying TLS mode requires the explicit `database.allow-insecure-transport: true` opt-in. Keep credentials out of version control; the password can be supplied through `KSL_DB_PASSWORD`.
