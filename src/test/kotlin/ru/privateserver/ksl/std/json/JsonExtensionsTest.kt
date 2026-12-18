@@ -18,7 +18,7 @@ class JsonExtensionsTest {
         val value = mapOf(
             "text" to 'K',
             "state" to State.READY,
-            "numbers" to arrayOf(1, 2L, 3.5),
+            "numbers" to arrayOf<Number>(1, 2L, 3.5),
             "nested" to listOf(true, null)
         ).toJsonElement() as JsonObject
 
