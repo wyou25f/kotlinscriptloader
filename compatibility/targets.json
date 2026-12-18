@@ -5,6 +5,7 @@
     {
       "branch": "main",
       "minecraft": "Paper 1.21.1",
+      "serverJava": 21,
       "buildJdk": 21,
       "bytecode": 21,
       "status": "active"
@@ -12,14 +13,15 @@
     {
       "branch": "compat/mc-1.16.5-1.21",
       "minecraft": "Paper API 1.16.5; intended compatibility range 1.16.5-1.21",
+      "serverJava": "16 for Paper 1.16.5; 17 for 1.17-1.19; 21 for 1.20-1.21.11",
       "buildJdk": 21,
       "bytecode": 16,
-      "status": "active",
-      "notes": "JVM bytecode 16; the server's own Java minimum still depends on its Minecraft version."
+      "status": "active"
     },
     {
       "branch": "compat/mc-1.18-plus",
       "minecraft": "Paper API 1.18.2; newer versions require explicit compatibility verification",
+      "serverJava": "17 for Paper 1.18-1.19; 21 for Paper 1.20-1.21.11",
       "buildJdk": 21,
       "bytecode": 17,
       "status": "active"
@@ -28,29 +30,34 @@
   "research": [
     {
       "id": "legacy-java8",
-      "candidateBranch": "compat/mc-1.8-plus-java8",
-      "minecraft": "1.8.x through the last Java-8-compatible server line",
-      "javaRuntime": 8,
+      "candidateBranch": "compat/mc-1.8-1.11-java8",
+      "minecraft": "Paper 1.8.x-1.11.x",
+      "serverJava": 8,
       "bytecode": 8,
       "status": "blocked-on-source-and-dependency-audit"
     },
     {
-      "id": "legacy-1.12.2",
-      "candidateBranch": "compat/mc-1.12.2-plus",
-      "minecraft": "1.12.2 baseline; upper bound to be established by API and Java checks",
-      "status": "needs-range-definition"
+      "id": "legacy-java11",
+      "candidateBranch": "compat/mc-1.12.2-1.16.4-java11",
+      "minecraft": "Paper 1.12-1.16.4",
+      "serverJava": 11,
+      "bytecode": 11,
+      "status": "blocked-on-source-and-dependency-audit"
     },
     {
       "id": "minecraft-lts",
       "candidateBranch": "compat/mc-lts",
-      "minecraft": "Exact maintained server versions must be selected; Minecraft does not publish a universal LTS compatibility contract for this project",
+      "minecraft": "KSL-defined maintenance track for explicitly selected Paper releases; Minecraft/Paper does not publish a universal LTS compatibility contract for KSL",
       "status": "needs-version-selection"
     },
     {
       "id": "minecraft-26.4",
-      "candidateBranch": "compat/mc-26.4-plus",
-      "minecraft": "26.4+",
-      "status": "blocked-until-paper-api-and-java-requirements-are-verified"
+      "candidateBranch": "compat/mc-26.4-plus-java25",
+      "minecraft": "Paper 26.4.1+",
+      "serverJava": 25,
+      "buildJdk": 25,
+      "bytecode": 25,
+      "status": "ready-for-prototype-build"
     }
   ]
 }
