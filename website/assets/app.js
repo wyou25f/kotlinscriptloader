@@ -102,6 +102,7 @@ async function download(){
   try{
     await get("");
     const release=SITE_DATA.release,builds=SITE_DATA.builds||{},ide=SITE_DATA.ide_plugin;
+    const publicBranchNames=(SITE_DATA.branches||[]).map(branch=>branch.name).filter(name=>name==="main"||name.startsWith("compat/")).sort((a,b)=>a==="main"?-1:b==="main"?1:a.localeCompare(b));
     const formatSize=n=>n?((n/1048576).toFixed(1)+" MB"):"";
     const releaseAssets=release?(release.assets||[]).filter(a=>/\.jar$/i.test(a.name)).sort((a,b)=>{
       const rank=n=>n.includes("-mc-1.16.5-1.21")?1:n.includes("-mc-1.18-plus")?2:0;
@@ -143,12 +144,15 @@ async function download(){
       '<section class="download-hero"><div class="download-hero-copy"><span class="eyebrow">KOTLINSCRIPTLOADER · DOWNLOAD CENTER</span><h2>Твоя сборка KSL.<br><span class="gradient">Без лишних поисков.</span></h2><p>Официальные релизы, совместимые версии Minecraft и инструменты разработчика — в одном месте.</p><div class="download-hero-actions"><a class="btn primary" href="#stable-download">Выбрать сборку ↓</a><a class="download-hero-link" href="'+GH+'/releases">Все релизы ↗</a></div></div><div class="download-hero-mark"><div class="download-hero-logo">K</div><span>STABLE RELEASE</span><strong>'+esc(release?.tag_name||"KSL")+'</strong><small>'+(release?.published_at?("Опубликован "+dt(release.published_at)):"Последняя версия")+'</small></div></section>'+
       '<section class="download-section" id="stable-download"><div class="download-section-heading"><div><span class="eyebrow">SERVER PLUGIN</span><h2>Скачать KotlinScriptLoader</h2><p class="download-muted">Один список вместо отдельных кнопок для каждой сборки. Выбери версию Minecraft — ссылка обновится автоматически.</p></div></div>'+stable+'</section>'+highlights+
       '<section class="download-section"><div class="download-section-heading"><div><span class="eyebrow">LATEST CI BUILDS</span><h2>Последние тестовые сборки</h2><p class="download-muted">Свежие сборки веток из GitHub Actions. Для обычной установки предпочтителен стабильный релиз выше.</p></div></div><div class="download-build-grid">'+
-      buildCard("main","Основная ветка","Paper 1.21.1 · main","build-main")+
-      buildCard("compat/mc-1.16.5-1.21","Minecraft 1.16.5–1.21","compat/mc-1.16.5-1.21","build-compat116")+
-      buildCard("compat/mc-1.18-plus","Minecraft 1.18+","compat/mc-1.18-plus","build-compat118")+
+      publicBranchNames.map(name=>{
+        const title=name==="main"?"Основная ветка":name.replace("compat/mc-","Minecraft ");
+        const target=name==="main"?"Paper 1.21.1 · Java 21":name==="compat/mc-1.16.5-1.21"?"Minecraft 1.16.5–1.21 · JVM bytecode 16":name==="compat/mc-1.18-plus"?"Minecraft 1.18.2+ · JVM bytecode 17":"Compatibility branch · проверь README и CI";
+        const id=name==="main"?"build-main":name==="compat/mc-1.16.5-1.21"?"build-compat116":name==="compat/mc-1.18-plus"?"build-compat118":"build-"+name.replace(/[^a-z0-9]+/gi,"-").toLowerCase();
+        return buildCard(name,title,target,id);
+      }).join("")+
       '</div></section>'+
       '<section class="download-section"><div class="download-section-heading"><div><span class="eyebrow">DEVELOPER TOOLING</span><h2>Плагин для IntelliJ IDEA</h2><p class="download-muted">Автодополнение публичного API KSL и диагностика потенциально небезопасных Bukkit-вызовов.</p></div></div>'+plugin+'</section>'+
-      '<section class="download-section download-source"><div><span class="eyebrow">SOURCE ARCHIVES</span><h2>Исходники KSL</h2><p class="download-muted">ZIP-архив содержит исходный код выбранной ветки, а не готовый JAR-плагин.</p></div><div class="download-select"><select class="select" id="branch"><option value="main">main — основная ветка</option><option value="compat/mc-1.16.5-1.21">compat/mc-1.16.5-1.21</option><option value="compat/mc-1.18-plus">compat/mc-1.18-plus</option></select><a class="btn" id="zip" href="'+GH+'/archive/refs/heads/main.zip">↓ Скачать исходники</a></div></section>'+
+      '<section class="download-section download-source"><div><span class="eyebrow">SOURCE ARCHIVES</span><h2>Исходники KSL</h2><p class="download-muted">ZIP-архив содержит исходный код выбранной ветки, а не готовый JAR-плагин.</p></div><div class="download-select"><select class="select" id="branch">'+publicBranchNames.map(name=>'<option value="'+esc(name)+'">'+esc(name)+'</option>').join("")+'</select><a class="btn" id="zip" href="'+GH+'/archive/refs/heads/main.zip">↓ Скачать исходники</a></div></section>'+
       '<div class="notice">Стабильные JAR берутся из GitHub Releases. CI-сборки и плагины для IDE публикуются отдельно после успешных проверок.</div><div class="download-footer-links">'+ext(GH+"/actions/workflows/build.yml","Сборки KSL")+' · '+ext(GH+"/actions/workflows/ide-plugin.yml","Сборки IDE-плагина")+' · '+ext(GH+"/releases","Релизы")+' · '+ext(GH+"/branches","Ветки")+'</div></div>';
     $("#download-content").outerHTML=html;
     const variant=$("#release-variant");
