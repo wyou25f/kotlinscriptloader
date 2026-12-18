@@ -1,7 +1,7 @@
 import java.util.zip.ZipFile
 
 plugins {
-    kotlin("jvm") version "2.0.21"
+    kotlin("jvm") version "2.5.0"
     id("com.gradleup.shadow") version "8.3.4"
     id("org.jetbrains.kotlinx.kover") version "0.9.8"
 }
@@ -19,7 +19,7 @@ repositories {
     maven("https://maven.enginehub.org/repo/")
 }
 
-val kotlinScriptingVersion = "2.0.21"
+val kotlinScriptingVersion = "2.5.0"
 
 // Paper downloads these dependencies into its library cache and exposes them to the plugin
 // classloader. Use -PfatJar for an offline/self-contained build.
@@ -38,7 +38,7 @@ val kotlinLibraries = listOf(
 )
 
 dependencies {
-    compileOnly("io.papermc.paper:paper-api:1.21.1-R0.1-SNAPSHOT")
+    compileOnly("io.papermc.paper:paper-api:26.4.1.build.+")
     compileOnly("me.clip:placeholderapi:2.11.6")
     compileOnly("net.luckperms:api:5.5")
     compileOnly("net.essentialsx:EssentialsX:2.21.2")
@@ -78,12 +78,12 @@ dependencies {
 
 java {
     toolchain {
-        languageVersion.set(JavaLanguageVersion.of(21))
+        languageVersion.set(JavaLanguageVersion.of(25))
     }
 }
 
 kotlin {
-    jvmToolchain(21)
+    jvmToolchain(25)
 }
 
 val librariesYaml = kotlinLibraries.joinToString(", ", "[", "]") { "\"$it\"" }
