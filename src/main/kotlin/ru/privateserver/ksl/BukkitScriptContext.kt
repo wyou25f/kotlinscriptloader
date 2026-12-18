@@ -62,6 +62,7 @@ open class BukkitScriptContext(
 ) {
 
     private val kslPlugin = plugin
+    private val contextRuntimeScope = plugin.scriptRuntimeScope(scriptName)
 
     /**
      * Raw plugin access is retained for trusted scripts and addon compatibility.
@@ -80,7 +81,7 @@ open class BukkitScriptContext(
 
     /** Per-script scope; caches, profilers and owned AutoCloseable resources close on reload. */
     val runtimeScope: ru.privateserver.ksl.rt.KSLRuntimeScope
-        get() = internalPlugin.scriptRuntimeScope(scriptName)
+        get() = contextRuntimeScope
     /** Owner-bound scheduler; tasks are cancelled when this script unloads. */
     val scheduler: KSLTaskScope get() = internalPlugin.taskScope(scriptName)
 
