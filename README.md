@@ -1,6 +1,6 @@
 # KotlinScriptLoader (KSL)
 
-KotlinScriptLoader is a Kotlin scripting plugin for **Paper 1.21.1** and **Java 21**. It lets server owners build server-side features in Kotlin `.kts` files, reload scripts without restarting the server, and extend KSL through a public API and addons.
+KotlinScriptLoader is a Kotlin scripting plugin for **Paper 26.4.1+** and **Java 25**. It lets server owners build server-side features in Kotlin `.kts` files, reload scripts without restarting the server, and extend KSL through a public API and addons.
 
 ## Highlights
 
@@ -15,13 +15,14 @@ KotlinScriptLoader is a Kotlin scripting plugin for **Paper 1.21.1** and **Java 
 
 ## Requirements
 
-- Paper 1.21.1
-- Java 21
+- Paper 26.4.1+
+- Java 25
+- Kotlin 2.5.0
 - PowerShell 7+ for the repository's build scripts
 
 ## Installation
 
-1. Install Java 21 and Paper 1.21.1.
+1. Install Java 25 and Paper 26.4.1 or newer.
 2. Place the KSL plugin JAR in the server's `plugins/` directory.
 3. Start the server once. KSL creates its data directory, configuration, locale files, and script directory.
 4. Add `.kts` files to `plugins/KotlinScriptLoader/scripts/`.
