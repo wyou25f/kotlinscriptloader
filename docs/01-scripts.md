@@ -974,3 +974,21 @@ PDC — это штатное хранилище пользовательски�
 | Sandbox | Набор ограничений, но не изоляция JVM |
 
 **Конец книги I.** Далее — книга о создании полноценных аддонов и библиотек на Kotlin и Java.
+
+
+## Structured script logging
+
+Scripts can create a named logger with bounded structured fields. The administrator's configured minimum level always wins over a script's preference.
+
+```kotlin
+val log = scriptLogger("payments") {
+    level = KSLLogLevel.DEBUG
+    prefix = "economy"
+}
+
+log.info("Payment accepted", "player" to player.uniqueId, "amount" to 125)
+log.warn("Retry scheduled", "attempt" to 2)
+log.error("Payment failed", exception, "transaction" to transactionId)
+```
+
+The `log(message)`, `logWarn(message)`, and `logError(message)` helpers remain available and now route through the structured logger. Configure `logging.default-level`, `logging.max-message-length`, and optional `logging.owner-levels` in `config.yml`.
