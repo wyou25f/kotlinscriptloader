@@ -5,7 +5,7 @@ async function home(){
   if(result[0].status==="fulfilled")bs=result[0].value||[];
   if(result[1].status==="fulfilled")repo=result[1].value;
   if(result[2].status==="fulfilled")rel=result[2].value;
-  const branchStat=bs.length?String(bs.length):"—";
+  const branchStat=bs.length?String(bs.filter(branch=>branch.name==="main"||branch.name.startsWith("compat/")).length):"—";
   const starStat=repo&&Number.isFinite(repo.stargazers_count)?repo.stargazers_count.toLocaleString("ru-RU"):"—";
   const releaseStat=rel&&rel.tag_name?esc(rel.tag_name):"пока нет";
   app.innerHTML='<div class="container home-page">'+
@@ -109,8 +109,8 @@ async function download(){
       return rank(a.name)-rank(b.name);
     }):[];
     const releaseTarget=a=>{
-      if(a.name.includes("-mc-1.16.5-1.21"))return {label:"Paper 1.16.5–1.21.x",detail:"Java 16+ · широкая совместимая сборка"};
-      if(a.name.includes("-mc-1.18-plus"))return {label:"Paper 1.18.2 и новее",detail:"Java 17+ · совместимая сборка для новых серверов"};
+      if(a.name.includes("-mc-1.16.5-1.21"))return {label:"Paper 1.16.5–1.21.x",detail:"JVM bytecode 16 · Java сервера зависит от версии Minecraft"};
+      if(a.name.includes("-mc-1.18-plus"))return {label:"Paper 1.18.2 baseline",detail:"JVM bytecode 17 · новые версии сервера требуют отдельной CI-проверки"};
       return {label:"Paper 1.21.1",detail:"Java 21 · основная ветка KSL"};
     };
     const stable=release&&releaseAssets.length?(()=>{
