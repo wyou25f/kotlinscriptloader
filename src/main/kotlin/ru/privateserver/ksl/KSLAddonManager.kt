@@ -20,7 +20,7 @@ class KSLAddonManager(private val plugin: KotlinScriptLoaderPlugin) : KSLAPI {
         KSLAddonConfig.create(owner, fileName, copyDefaults)
 
     override fun createLogger(ownerId: String, name: String, config: KSLLoggerConfig): KSLLogger =
-        KSLLogger.forJavaLogger(plugin.logger, "addon:$ownerId", name, config)
+        plugin.createAddonLogger(ownerId, name, config)
 
     // The owner is whoever asked, not the awaited addon: what the callback registers must be cleaned up with the asker.
     private class ReadyHook(val owner: String?, val callback: (KSLAddon) -> Unit)
