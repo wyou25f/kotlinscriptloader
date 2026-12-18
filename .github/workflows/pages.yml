@@ -20,6 +20,7 @@ on:
       - main
       - compat/mc-1.16.5-1.21
       - compat/mc-1.18-plus
+      - compat/mc-26.4-plus-java25
   schedule:
     - cron: "31 5 * * 1"
 
@@ -221,6 +222,7 @@ jobs:
               "main": ("KSL-build-", "main"),
               "compat/mc-1.16.5-1.21": ("KSL-compat-1.16.5-1.21-", "compat116"),
               "compat/mc-1.18-plus": ("KSL-compat-1.18-plus-", "compat118"),
+              "compat/mc-26.4-plus-java25": ("KSL-compat-26.4-plus-java25-", "compat264"),
           }
 
           def latest_build(branch, artifact_prefix):
@@ -364,6 +366,16 @@ jobs:
           repository: ${{ github.repository }}
           github-token: ${{ github.token }}
 
+      - name: Download latest Minecraft 26.4+ artifact
+        if: steps.generate-data.outputs.compat264_run_id != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ steps.generate-data.outputs.compat264_artifact_name }}
+          path: /tmp/ksl-artifacts/compat264
+          run-id: ${{ steps.generate-data.outputs.compat264_run_id }}
+          repository: ${{ github.repository }}
+          github-token: ${{ github.token }}
+
       - name: Download latest IntelliJ plugin artifact
         if: steps.generate-data.outputs.ide_plugin_run_id != ''
         uses: actions/download-artifact@v4
@@ -390,6 +402,7 @@ jobs:
               "main": "main",
               "compat/mc-1.16.5-1.21": "compat116",
               "compat/mc-1.18-plus": "compat118",
+              "compat/mc-26.4-plus-java25": "compat264",
           }
 
           for branch, folder in specs.items():
