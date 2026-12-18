@@ -19,6 +19,8 @@ import ru.privateserver.ksl.kslshu.KSLTaskContext
 import ru.privateserver.ksl.kslshu.KSLTaskHandle
 import ru.privateserver.ksl.kslshu.KSLTaskRepeatMode
 import ru.privateserver.ksl.kslshu.KSLTaskScope
+import ru.privateserver.ksl.automation.KSLAutomationActionRegistry
+import ru.privateserver.ksl.automation.KSLAutomationEngine
 import ru.privateserver.ksl.rt.KSLWorkPriority
 import java.time.Duration
 import java.util.UUID
@@ -117,6 +119,10 @@ class KSLAddonScope internal constructor(
         val scheduler = taskScope ?: error("KSL scheduler is unavailable for this addon scope")
         return ownTask(scheduler.repeat(interval, initialDelay, mode, priority, action))
     }
+
+    /** Creates declarative automation bound to this addon's task and resource lifetime. */
+    fun automation(actions: KSLAutomationActionRegistry): KSLAutomationEngine =
+        KSLAutomationEngine(this, actions)
 
     /** Adopts an existing task handle and cancels it when this scope closes. */
     fun ownTask(handle: KSLTaskHandle): KSLTaskHandle {
