@@ -4,14 +4,12 @@ run-name: "KSL compatibility matrix · ${{ github.sha }}"
 on:
   push:
     branches: [main]
-  pull_request:
-    branches: [main]
   schedule:
     - cron: '17 4 * * 1'
   workflow_dispatch:
 
 concurrency:
-  group: ksl-compatibility-matrix-${{ github.event.pull_request.number || github.ref }}
+  group: ksl-compatibility-matrix-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -26,8 +24,10 @@ jobs:
       matrix:
         include:
           - branch: compat/mc-1.16.5-1.21
+            artifact_id: mc-1.16.5-1.21
             label: Minecraft 1.16.5–1.21
           - branch: compat/mc-1.18-plus
+            artifact_id: mc-1.18-plus
             label: Minecraft 1.18+
 
     steps:
@@ -53,7 +53,6 @@ jobs:
       - name: Audit standard-library drift against main
         shell: bash
         env:
-          COMPAT_BRANCH: ${{ matrix.branch }}
           COMPAT_LABEL: ${{ matrix.label }}
         run: |
           set -euo pipefail
@@ -94,7 +93,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: KSL-compatibility-${{ matrix.branch }}-${{ github.run_number }}-${{ github.sha }}
+          name: KSL-compatibility-${{ matrix.artifact_id }}-${{ github.run_number }}-${{ github.sha }}
           path: |
             build-reports/
             build/reports/tests/test/
