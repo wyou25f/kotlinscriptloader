@@ -22,6 +22,7 @@ import ru.privateserver.ksl.kslshu.KSLTaskScope
 import ru.privateserver.ksl.rt.KSLWorkPriority
 import java.time.Duration
 import java.util.UUID
+import java.util.concurrent.CountDownLatch
 
 /**
  * Explicit owner for resources created by a KSL addon.
@@ -39,6 +40,8 @@ class KSLAddonScope internal constructor(
     private val lock = Any()
     private val resources = mutableListOf<AutoCloseable>()
     private var closed = false
+    private var closingThread: Thread? = null
+    private val closeFinished = CountDownLatch(1)
 
     /** True after [close] has started. */
     val isClosed: Boolean
@@ -47,6 +50,9 @@ class KSLAddonScope internal constructor(
     /** Number of resources still owned by this scope. */
     val resourceCount: Int
         get() = synchronized(lock) { resources.size }
+
+    /** Creates a child scope; the parent closes it before releasing its own resources. */
+    fun child(): KSLAddonScope = own(KSLAddonScope(owner, subscribeAction, taskScope))
 
     /**
      * Adds an external resource to this scope.
@@ -233,26 +239,55 @@ class KSLAddonScope internal constructor(
      */
     override fun close() {
         val pending = synchronized(lock) {
-            if (closed) return
-            closed = true
-            resources.asReversed().toList().also { resources.clear() }
+            if (closed) {
+                if (closingThread === Thread.currentThread()) return
+                null
+            } else {
+                closed = true
+                closingThread = Thread.currentThread()
+                resources.asReversed().toList().also { resources.clear() }
+            }
+        }
+
+        if (pending == null) {
+            awaitCloseCompletion()
+            return
         }
 
         var failure: Throwable? = null
-        pending.forEach { resource ->
-            try {
-                resource.close()
-            } catch (closeFailure: Throwable) {
-                if (failure == null) {
-                    failure = closeFailure
-                } else {
-                    failure?.addSuppressed(closeFailure)
+        try {
+            pending.forEach { resource ->
+                try {
+                    resource.close()
+                } catch (closeFailure: Throwable) {
+                    if (failure == null) {
+                        failure = closeFailure
+                    } else {
+                        failure!!.addSuppressed(closeFailure)
+                    }
                 }
             }
+        } finally {
+            synchronized(lock) { closingThread = null }
+            closeFinished.countDown()
         }
         failure?.let {
             throw IllegalStateException("One or more KSL addon resources failed to close", it)
         }
+    }
+
+    /** Concurrent callers wait for cleanup; reentrant close from a cleanup callback is safe. */
+    private fun awaitCloseCompletion() {
+        var interrupted = false
+        while (true) {
+            try {
+                closeFinished.await()
+                break
+            } catch (_: InterruptedException) {
+                interrupted = true
+            }
+        }
+        if (interrupted) Thread.currentThread().interrupt()
     }
 
     companion object {
