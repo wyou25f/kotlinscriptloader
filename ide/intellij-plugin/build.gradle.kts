@@ -3,7 +3,7 @@ plugins {
 }
 
 group = "ru.privateserver.ksl"
-version = "1.2.1"
+version = "1.2.2"
 
 repositories {
     mavenCentral()
@@ -48,7 +48,7 @@ intellijPlatform {
             sinceBuild = "243"
         }
         changeNotes = """
-            1.2.1: Add structured KSL logger completion, println-to-scriptLogger quick fix, logging diagnostics, expanded Kotlin addon authoring support, bounded preflight analysis, cached Gradle model reads, dynamic SQL hints and blocking async-wait warnings.
+            1.2.2: Add Minecraft-to-Java target compatibility diagnostics and project-lifecycle-scoped Gradle configuration caching to avoid retaining closed project data.
         """.trimIndent()
     }
 }
