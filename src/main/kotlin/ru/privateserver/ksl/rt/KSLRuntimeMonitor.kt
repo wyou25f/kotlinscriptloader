@@ -46,7 +46,7 @@ object KSLRuntimeMonitor {
      * Unsupported platform measurements are reported as -1.
      */
     @JvmStatic
-    fun memorySnapshot(): KSLRuntimeMemorySnapshot {
+    @Suppress("DEPRECATION") // These MXBean methods also exist on Java 8 runtimes.\n    fun memorySnapshot(): KSLRuntimeMemorySnapshot {
         val memory = ManagementFactory.getMemoryMXBean()
         val heap = memory.heapMemoryUsage
         val nonHeap = memory.nonHeapMemoryUsage
@@ -73,13 +73,13 @@ object KSLRuntimeMonitor {
             loadedClasses = classes.loadedClassCount,
             totalLoadedClasses = classes.totalLoadedClassCount,
             unloadedClasses = classes.unloadedClassCount,
-            physicalMemoryBytes = runCatching { os?.totalMemorySize ?: -1L }.getOrDefault(-1L),
-            freePhysicalMemoryBytes = runCatching { os?.freeMemorySize ?: -1L }.getOrDefault(-1L)
+            physicalMemoryBytes = runCatching { os?.totalPhysicalMemorySize ?: -1L }.getOrDefault(-1L),
+            freePhysicalMemoryBytes = runCatching { os?.freePhysicalMemorySize ?: -1L }.getOrDefault(-1L)
         )
     }
 
     @JvmStatic
-    fun snapshot(): KSLRuntimeSnapshot {
+    @Suppress("DEPRECATION") // Prefer the Java 8-compatible MXBean method.\n    fun snapshot(): KSLRuntimeSnapshot {
         val memory = ManagementFactory.getMemoryMXBean()
         val heap = memory.heapMemoryUsage
         val nonHeap = memory.nonHeapMemoryUsage
@@ -94,7 +94,7 @@ object KSLRuntimeMonitor {
             nonHeapUsedBytes = nonHeap.used.coerceAtLeast(0L),
             processors = os.availableProcessors.coerceAtLeast(1),
             processCpuLoad = extended?.processCpuLoad?.takeIf { it >= 0.0 },
-            systemCpuLoad = extended?.cpuLoad?.takeIf { it >= 0.0 },
+            systemCpuLoad = extended?.systemCpuLoad?.takeIf { it >= 0.0 },
             systemLoadAverage = os.systemLoadAverage,
             liveThreads = threads.threadCount,
             daemonThreads = threads.daemonThreadCount,
