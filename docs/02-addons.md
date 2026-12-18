@@ -821,3 +821,25 @@ CI не заменяет реальный Paper сервер с нужной к�
 - [ ] Поведение проверено на target Paper/KSL версии.
 
 **Конец книги II.** Далее — persistent state, SQL, SQLite, MySQL, MariaDB, phpMyAdmin, YAML, TOML и JSON.
+
+
+## Типизированные контракты событий и сервисов
+
+Для новых интеграций используйте `KSLTopic<T>` и `KSLServiceKey<T>`: они связывают стабильное имя с ожидаемым JVM-типом и проверяют payload/service во время выполнения. Старые строковые методы `subscribe`, `publish`, `registerService` и `getService` остаются доступны.
+
+```kotlin
+val balanceChanged = kslTopic<String>("economy.balance-changed")
+val economyService = kslServiceKey<EconomyService>("economy.service")
+
+val subscription = api.subscribe(balanceChanged) { payload ->
+    logger.info("Balance update: $payload")
+}
+
+api.registerService(economyService, economy)
+val service = api.requireService(economyService)
+
+// Close the subscription during addon unload, or own it in KSLAddonScope.
+subscription.close()
+```
+
+Typed subscriptions reject payloads published through the legacy event bus when the runtime type does not match. Service lookup returns `null` on a missing key or type mismatch; `requireService` throws with the expected contract name and type.
