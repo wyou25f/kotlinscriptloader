@@ -315,18 +315,24 @@ class KSLCommandExecutor(private val plugin: KotlinScriptLoaderPlugin) : Command
                 }
             }
             "validate" -> {
+                val target = args.getOrNull(1)
                 sender.sendMessage(plugin.message("validate.start"))
-                background(sender, { plugin.validateAllScripts() }) { results ->
-                    val broken = results.filterValues { it.isNotEmpty() }
-                    if (broken.isEmpty()) {
+                background(sender, { plugin.validateScripts(target) }) { results ->
+                    val failed = results.filterNot { it.valid }
+                    val warningCount = results.sumOf { it.warnings.size }
+                    val report = runCatching { plugin.writeValidationReport(results) }.getOrNull()
+                    if (failed.isEmpty()) {
                         sender.sendMessage(plugin.message("validate.ok", "count" to results.size))
                     } else {
-                        sender.sendMessage(plugin.message("validate.failed", "failed" to broken.size, "total" to results.size))
-                        broken.forEach { (scriptName, issues) ->
-                            sender.sendMessage("  §f$scriptName§7:")
-                            issues.forEach { sender.sendMessage("    §c$it") }
+                        sender.sendMessage(plugin.message("validate.failed", "failed" to failed.size, "total" to results.size))
+                        failed.forEach { result ->
+                            sender.sendMessage("  §f${result.scriptId}§7:")
+                            result.errors.forEach { sender.sendMessage("    §c$it") }
                         }
                     }
+                    if (warningCount > 0) sender.sendMessage("§eПредупреждений: $warningCount")
+                    report?.let { sender.sendMessage("§7Отчёт: ${it.relativeTo(plugin.dataFolder).path}") }
+                        ?: sender.sendMessage("§eНе удалось записать подробный отчёт.")
                 }
             }
 
