@@ -22,6 +22,15 @@ public final class KslPreflightAnalyzer {
     private static final Pattern IMPORT = Pattern.compile("(?m)^\\s*import\\s+([\\w.*]+)");
     private static final Pattern API_CALL = Pattern.compile("\\b(?:KSL\\s*\\.\\s*api|api)\\s*\\.\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*\\(");
     private static final Pattern PAPER_VERSION = Pattern.compile("(?:paper-api|spigot-api)[^\\n\\r]*?(1\\.\\d+)", Pattern.CASE_INSENSITIVE);
+    private static final Pattern PAPER_API_FULL_VERSION = Pattern.compile(
+        "(?:paper-api|spigot-api)\\s*:\\s*(\\d+)\\.(\\d+)(?:\\.(\\d+))?",
+        Pattern.CASE_INSENSITIVE
+    );
+    private static final Pattern JAVA_TARGET = Pattern.compile(
+        "(?:jvmTarget\\s*=\\s*[\"']|jvmToolchain\\s*\\(\\s*|JavaLanguageVersion\\.of\\s*\\(\\s*|options\\.release\\.set\\s*\\(\\s*|(?:sourceCompatibility|targetCompatibility)\\s*=\\s*[\"'])(1\\.\\d+|\\d+)"
+            + "|JvmTarget\\.JVM_(?:1_)?(\\d+)|JavaVersion\\.VERSION_(?:1_)?(\\d+)",
+        Pattern.CASE_INSENSITIVE
+    );
     private static final Set<String> API_METHODS = Set.of(
         "createConfig", "createLogger", "logger", "registerAddon", "unregisterAddon", "registerService", "unregisterService",
         "getService", "service", "requireService", "addDefaultImports", "registerStandardLibraryModule",
@@ -115,6 +124,8 @@ public final class KslPreflightAnalyzer {
             result.add(new Diagnostic("deprecated-api", legacyChat.start(), legacyChat.end(),
                 "PlayerChatEvent is deprecated. Prefer AsyncChatEvent on modern Paper versions.", false));
         }
+
+        addJavaTargetCompatibilityDiagnostics(result, config);
 
         Matcher target = PAPER_VERSION.matcher(config);
         int minor = target.find() ? parseMinor(target.group(1)) : -1;
@@ -240,6 +251,52 @@ public final class KslPreflightAnalyzer {
         return false;
     }
 
+
+    private static void addJavaTargetCompatibilityDiagnostics(List<Diagnostic> target, String config) {
+        Matcher paper = PAPER_API_FULL_VERSION.matcher(config);
+        if (!paper.find()) return;
+
+        int major = parseNumber(paper.group(1));
+        int minor = parseNumber(paper.group(2));
+        int patch = parseNumber(paper.group(3));
+        int requiredJava = requiredJavaVersion(major, minor, patch);
+        if (requiredJava < 0) return;
+
+        Matcher java = JAVA_TARGET.matcher(config);
+        while (java.find()) {
+            String configured = java.group(1) != null ? java.group(1)
+                : java.group(2) != null ? java.group(2) : java.group(3);
+            int configuredJava = parseJavaVersion(configured);
+            if (configuredJava > 0 && configuredJava < requiredJava) {
+                String minecraftVersion = major + "." + minor + (paper.group(3) == null ? "" : "." + patch);
+                target.add(new Diagnostic("java-target-compatibility", java.start(), java.end(),
+                    "The configured Java target " + configuredJava + " is below the minimum Java "
+                        + requiredJava + " required by Minecraft " + minecraftVersion
+                        + ". Raise the Gradle toolchain and Kotlin/JVM target together.", false));
+            }
+        }
+    }
+
+    private static int requiredJavaVersion(int major, int minor, int patch) {
+        if (major != 1) return -1;
+        if (minor > 20 || (minor == 20 && patch >= 5)) return 21;
+        if (minor >= 18) return 17;
+        if (minor == 17) return 16;
+        return 8;
+    }
+
+    private static int parseJavaVersion(String value) {
+        if (value == null || value.isBlank()) return -1;
+        String normalized = value.trim();
+        if (normalized.startsWith("1.")) normalized = normalized.substring(2);
+        return parseNumber(normalized);
+    }
+
+    private static int parseNumber(String value) {
+        if (value == null) return 0;
+        try { return Integer.parseInt(value); }
+        catch (NumberFormatException ignored) { return 0; }
+    }
 
     private static int parseMinor(String version) {
         try { return Integer.parseInt(version.substring(version.indexOf('.') + 1)); }
