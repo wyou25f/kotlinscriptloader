@@ -27,6 +27,7 @@ Examples (run from the repository root):
     ./build.sh Quality --offline
     ./scripts/test-build.sh --detailed --open-report
     ./scripts/inspect-jar.sh build/libs/KotlinScriptLoader-1.2.2.jar
+    ./scripts/compatibility-diff.sh main compat/mc-1.16.5-1.21
     ./scripts/collect-diagnostics.sh --include-build-output --run-environment-check
 
 ## Windows and PowerShell
@@ -37,6 +38,7 @@ PowerShell 7+ remains supported:
     ./build.ps1 -Task Quality -NoDaemon
     ./scripts/Test-Build.ps1 -Detailed
     ./scripts/Inspect-Jar.ps1
+    ./scripts/Compatibility-Diff.ps1 -BaseBranch main -CompatBranch compat/mc-1.16.5-1.21
     ./scripts/Collect-Diagnostics.ps1 -IncludeBuildOutput -RunEnvironmentCheck
 
 The .ps1 and .sh entry points share task names and report locations. Bash scripts are native implementations rather than PowerShell compatibility wrappers.
