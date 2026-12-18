@@ -16,6 +16,10 @@ on:
       - "KSL Compatibility Build · Minecraft 1.18+"
       - "IntelliJ Plugin"
     types: [completed]
+    branches:
+      - main
+      - compat/mc-1.16.5-1.21
+      - compat/mc-1.18-plus
   schedule:
     - cron: "31 5 * * 1"
 
@@ -288,7 +292,7 @@ jobs:
                       return {
                           "run_id": run["id"], "run_number": run.get("run_number"),
                           "sha": run.get("head_sha"), "created_at": run.get("created_at"),
-                          "html_url": run.get("html_url"), "version": "1.2.1",
+                          "html_url": run.get("html_url"), "version": "1.2.2",
                           "artifact": {"id": artifact["id"], "name": artifact.get("name"),
                                        "size_in_bytes": artifact.get("size_in_bytes"),
                                        "expired": artifact.get("expired", False)},
