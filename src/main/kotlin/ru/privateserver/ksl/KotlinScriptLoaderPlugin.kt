@@ -1,5 +1,7 @@
 package ru.privateserver.ksl
 
+import ru.privateserver.ksl.database.KSLDatabaseExecutionPolicy
+
 import ru.privateserver.ksl.api.KSLLoggingPolicy
 import ru.privateserver.ksl.api.KSLLogger
 import ru.privateserver.ksl.api.KSLLoggerConfig
@@ -694,6 +696,9 @@ class KotlinScriptLoaderPlugin : JavaPlugin() {
     var dialect: KSLDialect = KSLDialect.SQLITE
         private set
 
+    internal var databaseExecutionPolicy: KSLDatabaseExecutionPolicy = KSLDatabaseExecutionPolicy()
+        private set
+
     // database.cache in config.yml; by default on for SQLite and off for MySQL/MariaDB.
     var tableCacheEnabled: Boolean = true
         private set
@@ -705,13 +710,14 @@ class KotlinScriptLoaderPlugin : JavaPlugin() {
     private fun readDatabaseSettings(): KSLDatabaseSettings = KSLDatabaseSettings.parse(
         type = config.getString("database.type", "sqlite") ?: "sqlite",
         host = config.getString("database.host", "localhost") ?: "localhost",
-        port = config.getInt("database.port", 3306),
+        port = config.getInt("database.port", 0),
         name = config.getString("database.name", "ksl") ?: "ksl",
         user = config.getString("database.user", "") ?: "",
         // Keeping the password out of config.yml: leave it empty and set the KSL_DB_PASSWORD environment variable.
         password = (config.getString("database.password", "") ?: "").ifBlank { System.getenv("KSL_DB_PASSWORD") ?: "" },
-        sslMode = config.getString("database.ssl-mode", "disable") ?: "disable",
-        poolSize = config.getInt("database.pool-size", 4)
+        sslMode = config.getString("database.ssl-mode", "verify-full") ?: "verify-full",
+        poolSize = config.getInt("database.pool-size", 4),
+        allowInsecureTransport = config.getBoolean("database.allow-insecure-transport", false)
     )
 
     private fun initDatabase(): Boolean {
@@ -719,6 +725,11 @@ class KotlinScriptLoaderPlugin : JavaPlugin() {
         return try {
             val parsed = readDatabaseSettings()
             settings = parsed
+            databaseExecutionPolicy = KSLDatabaseExecutionPolicy.fromConfig(
+                queryTimeoutSeconds = config.getInt("database.query-timeout-seconds", 10),
+                maxQueryRows = config.getInt("database.query-max-rows", 10_000),
+                maxBatchRows = config.getInt("database.max-batch-rows", 1_000)
+            )
             if (parsed.poolSize > dbQueryExecutor.maximumPoolSize) {
                 dbQueryExecutor.maximumPoolSize = parsed.poolSize
                 dbQueryExecutor.corePoolSize = parsed.poolSize
@@ -745,7 +756,7 @@ class KotlinScriptLoaderPlugin : JavaPlugin() {
                     addDataSourceProperty("busy_timeout", "5000")
                 } else {
                     jdbcUrl         = parsed.jdbcUrl()
-                    driverClassName = "org.mariadb.jdbc.Driver"
+                    driverClassName = if (parsed.dialect == KSLDialect.POSTGRESQL) "org.postgresql.Driver" else "org.mariadb.jdbc.Driver"
                     username        = parsed.user
                     password        = parsed.password
                 }
