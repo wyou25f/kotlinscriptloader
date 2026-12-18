@@ -155,7 +155,6 @@ val verifyShadowJar by tasks.registering {
                 "ru/privateserver/ksl/database/KSLDatabaseExecutionPolicy.class",
                 "ru/privateserver/ksl/database/KSLDatabaseTransactions.class",
                 "org/postgresql/Driver.class",
-,
                 "ru/privateserver/ksl/api/KSLTopic.class",
                 "ru/privateserver/ksl/api/KSLServiceKey.class",
                 "ru/privateserver/ksl/api/KSLTypedApiKt.class",
