@@ -197,7 +197,8 @@ internal class KSLGenerationManager<T : Any>(
     private var closed = false
     private val active = ConcurrentHashMap<String, KSLScriptGeneration<T>>()
     private val candidates = ConcurrentHashMap<String, KSLScriptGeneration<T>>()
-    private val counters = ConcurrentHashMap<String, AtomicLong>()
+    // One sequence avoids retaining a counter for every script ID ever loaded.
+    private val generationSequence = AtomicLong()
     private val evaluating = ThreadLocal<KSLScriptGeneration<T>?>()
 
     fun begin(scriptId: String, sourceStamp: String, artifact: T): KSLScriptGeneration<T> {
@@ -205,7 +206,7 @@ internal class KSLGenerationManager<T : Any>(
         return synchronized(lifecycleLock) {
             check(!closed) { "Generation manager is closed" }
             check(!candidates.containsKey(scriptId)) { "A generation for '$scriptId' is already initializing" }
-            val number = counters.computeIfAbsent(scriptId) { AtomicLong() }.incrementAndGet()
+            val number = generationSequence.incrementAndGet()
             val generation = KSLScriptGeneration(
                 scriptId = scriptId,
                 number = number,
