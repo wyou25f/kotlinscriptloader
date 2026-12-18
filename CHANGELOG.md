@@ -1,3 +1,11 @@
+## Compatibility backports — API v10
+
+- Added structured script/addon logging with administrator-controlled severity thresholds, bounded messages and fields.
+- Added detailed script validation results, warning/error separation and bounded validation report files.
+- Added bounded prepared SQL execution, detached query mapping, batch operations and transaction-scoped JDBC sessions.
+- Added explicit TLS verification defaults and PostgreSQL JDBC support alongside SQLite, MySQL and MariaDB.
+- Added regression coverage for logger policy, report truncation, query limits, detached results, transaction rollback and database transport settings.
+
 ## Compatibility backports — API v9
 
 - Added typed event topics and service keys with runtime payload/type checks.
