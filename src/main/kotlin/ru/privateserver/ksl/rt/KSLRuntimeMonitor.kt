@@ -46,7 +46,8 @@ object KSLRuntimeMonitor {
      * Unsupported platform measurements are reported as -1.
      */
     @JvmStatic
-    @Suppress("DEPRECATION") // These MXBean methods also exist on Java 8 runtimes.\n    fun memorySnapshot(): KSLRuntimeMemorySnapshot {
+    @Suppress("DEPRECATION") // These MXBean methods also exist on Java 8 runtimes.
+    fun memorySnapshot(): KSLRuntimeMemorySnapshot {
         val memory = ManagementFactory.getMemoryMXBean()
         val heap = memory.heapMemoryUsage
         val nonHeap = memory.nonHeapMemoryUsage
@@ -79,7 +80,8 @@ object KSLRuntimeMonitor {
     }
 
     @JvmStatic
-    @Suppress("DEPRECATION") // Prefer the Java 8-compatible MXBean method.\n    fun snapshot(): KSLRuntimeSnapshot {
+    @Suppress("DEPRECATION") // Prefer the Java 8-compatible MXBean method.
+    fun snapshot(): KSLRuntimeSnapshot {
         val memory = ManagementFactory.getMemoryMXBean()
         val heap = memory.heapMemoryUsage
         val nonHeap = memory.nonHeapMemoryUsage
