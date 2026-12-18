@@ -49,14 +49,15 @@ jobs:
           set -euo pipefail
           PLUGIN_DIR="$GITHUB_WORKSPACE/build/paper-integration/plugins"
           RESULT_FILE="$PLUGIN_DIR/KSLNBTIntegration/result.txt"
-          mkdir -p "$PLUGIN_DIR"
+          SERVER_LOG_DIR="$GITHUB_WORKSPACE/build/paper-integration/server-logs"
+          mkdir -p "$PLUGIN_DIR" "$SERVER_LOG_DIR"
           FAT_JAR="$(find build/libs -maxdepth 1 -type f -name '*-fat.jar' -print -quit)"
           test -n "$FAT_JAR"
           cp "$FAT_JAR" "$PLUGIN_DIR/KotlinScriptLoader.jar"
           cp build/paper-integration/artifacts/KSLNBTIntegration.jar "$PLUGIN_DIR/KSLNBTIntegration.jar"
           chmod 0777 "$PLUGIN_DIR"
 
-          docker run -d --name ksl-paper-26-4-integration             -e EULA=TRUE             -e TYPE=PAPER             -e VERSION=26.4.1             -e ONLINE_MODE=FALSE             -e MEMORY=1G             -v "$PLUGIN_DIR:/data/plugins"             itzg/minecraft-server:java25
+          docker run -d --name ksl-paper-26-4-integration             -e EULA=TRUE             -e TYPE=PAPER             -e VERSION=26.4.1             -e ONLINE_MODE=FALSE             -e MEMORY=1G             -v "$PLUGIN_DIR:/data/plugins" -v "$SERVER_LOG_DIR:/data/logs" itzg/minecraft-server:java25
 
           integration_passed=false
           cleanup() {
