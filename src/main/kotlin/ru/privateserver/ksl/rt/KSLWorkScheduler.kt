@@ -121,7 +121,9 @@ class KSLWorkScheduler(
                 contextClassLoader = this@KSLWorkScheduler.javaClass.classLoader
             }
         }
-    )
+    ).apply {
+        allowCoreThreadTimeOut(true)
+    }
     private val timer = ScheduledThreadPoolExecutor(1, ThreadFactory { task ->
         Thread(task, "${threadNamePrefix}-Timer").apply {
             isDaemon = true
