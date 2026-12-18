@@ -1,0 +1,107 @@
+name: KSL Compatibility Matrix
+run-name: "KSL compatibility matrix · ${{ github.sha }}"
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: ksl-compatibility-matrix-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  compatibility:
+    name: "${{ matrix.label }}"
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - branch: compat/mc-1.16.5-1.21
+            label: Minecraft 1.16.5–1.21
+          - branch: compat/mc-1.18-plus
+            label: Minecraft 1.18+
+
+    steps:
+      - name: Check out compatibility branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.branch }}
+          fetch-depth: 0
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Verify PowerShell availability
+        shell: bash
+        run: command -v pwsh >/dev/null
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Audit standard-library drift against main
+        shell: bash
+        env:
+          COMPAT_BRANCH: ${{ matrix.branch }}
+          COMPAT_LABEL: ${{ matrix.label }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin main:refs/remotes/origin/main
+          changed="$(git diff --name-status HEAD origin/main -- src/main/kotlin/ru/privateserver/ksl/std)"
+          {
+            echo "## ${COMPAT_LABEL}: standard-library drift"
+            echo
+            if [[ -n "$changed" ]]; then
+              echo "The following standard-library paths differ from main. Review and port only APIs that are compatible with this Minecraft range:"
+              echo
+              echo '~~~text'
+              echo "$changed"
+              echo '~~~'
+            else
+              echo "The standard-library tree matches main."
+            fi
+            echo
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Diagnose compatibility build environment
+        shell: pwsh
+        run: ./build.ps1 -Task Diagnose
+
+      - name: Run compatibility quality gate and tests
+        shell: pwsh
+        run: ./build.ps1 -Task Quality -NoDaemon -Detailed
+
+      - name: Assemble compatibility JAR
+        shell: pwsh
+        run: ./build.ps1 -Task Package -NoDaemon
+
+      - name: Inspect compatibility JAR
+        shell: pwsh
+        run: ./scripts/Inspect-Jar.ps1
+
+      - name: Upload compatibility diagnostics and JAR
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: KSL-compatibility-${{ matrix.branch }}-${{ github.run_number }}-${{ github.sha }}
+          path: |
+            build-reports/
+            build/reports/tests/test/
+            build/test-results/test/
+            build/reports/kover/
+            build/reports/quality/
+            build/reports/problems/
+            build/libs/*.jar
+          if-no-files-found: warn
+          retention-days: 30
