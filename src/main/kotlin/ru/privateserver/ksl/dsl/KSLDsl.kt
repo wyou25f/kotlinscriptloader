@@ -28,6 +28,8 @@ import ru.privateserver.ksl.BukkitScriptContext
 import ru.privateserver.ksl.KSLHook
 import ru.privateserver.ksl.KSLSoundSpec
 import ru.privateserver.ksl.std.item.KSLItemBuilder
+import ru.privateserver.ksl.api.KSLLogger
+import ru.privateserver.ksl.api.KSLLoggerConfig
 import java.time.Duration
 import java.util.concurrent.ThreadLocalRandom
 
@@ -123,6 +125,23 @@ fun Player.giveItem(stack: ItemStack): Boolean {
 }
 
 // ---- script context ----
+
+/** Creates a named, administrator-aware logger owned by the current script. */
+fun BukkitScriptContext.scriptLogger(
+    name: String = scriptName,
+    configure: KSLLoggerConfig.() -> Unit = {}
+): KSLLogger = internalPlugin.createScriptLogger(scriptName, name, KSLLoggerConfig().apply(configure))
+
+/** Backwards-compatible alias for [scriptLogger]. */
+fun BukkitScriptContext.kslLogger(
+    name: String = scriptName,
+    configure: KSLLoggerConfig.() -> Unit = {}
+): KSLLogger = scriptLogger(name, configure)
+
+fun BukkitScriptContext.log(message: String) = scriptLogger().info(message)
+fun BukkitScriptContext.logWarn(message: String) = scriptLogger().warn(message)
+fun BukkitScriptContext.logError(message: String) = scriptLogger().error(message)
+
 
 fun BukkitScriptContext.log(message: String) = internalPlugin.logger.info("[$scriptName] $message")
 
