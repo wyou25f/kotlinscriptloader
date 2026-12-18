@@ -15,6 +15,7 @@ Use the native Bash entry points from the repository root:
 | ./build.sh -Task Diagnose | Strict local environment check |
 | ./scripts/test-build.sh --detailed | Test suite plus local reports |
 | ./scripts/inspect-jar.sh | Inspect the newest JAR, or pass an explicit JAR path |
+| ./scripts/compatibility-diff.sh [base] [compat] | Compare portable API/DSL/STD changes since the merge base and export a review patch |
 | ./scripts/diagnose-environment.sh | Print environment diagnostics (use --strict for a failing exit code) |
 | ./scripts/collect-diagnostics.sh | Bundle local reports and test results |
 
