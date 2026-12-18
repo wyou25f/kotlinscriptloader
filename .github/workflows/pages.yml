@@ -68,7 +68,8 @@ jobs:
           import os
           import time
           from pathlib import Path
-          from urllib.error import HTTPError
+          from http.client import HTTPException
+          from urllib.error import HTTPError, URLError
           from urllib.parse import urlencode
           from concurrent.futures import ThreadPoolExecutor
           from urllib.request import Request, urlopen
@@ -117,6 +118,17 @@ jobs:
                           delay = min(60.0, 2.0 ** (attempt + 1))
                       print(
                           f"GitHub API HTTP {error.code} for {path}; retry {attempt + 1}/5 in {delay:.0f}s",
+                          flush=True,
+                      )
+                      time.sleep(delay)
+                  except (URLError, TimeoutError, OSError, HTTPException) as error:
+                      if attempt == 5:
+                          raise RuntimeError(
+                              f"GitHub API network error for {path}: {error}"
+                          ) from error
+                      delay = min(30.0, 2.0 ** (attempt + 1))
+                      print(
+                          f"GitHub API network error for {path}: {error}; retry {attempt + 1}/5 in {delay:.0f}s",
                           flush=True,
                       )
                       time.sleep(delay)
