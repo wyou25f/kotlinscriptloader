@@ -95,7 +95,7 @@ try {
         "ru/privateserver/ksl/api/KSLAddonScope.class",
         "ru/privateserver/ksl/mcp/KSLMcpServer.class",
         "ru/privateserver/ksl/mcp/KSLMcpProtocol.class",
-        "ru/privateserver/ksl/mcp/KSLMcpSecurity.class",
+        "ru/privateserver/ksl/mcp/KSLMcpSecurity.class"
     )
     foreach ($Entry in $Required) {
         if ($Archive.GetEntry($Entry)) { Write-Host "[OK] $Entry" -ForegroundColor Green }
