@@ -1,3 +1,13 @@
+## Compatibility backports — API v9
+
+- Added typed event topics and service keys with runtime payload/type checks.
+- Added child addon/runtime scopes with concurrent-safe cleanup and bounded resource ownership.
+- Added bounded CSV parsing/writing, editable tables, typed schemas and UTF-8 file I/O.
+- Added detached NBT documents, SNBT validation/limits, nested paths and atomic binary NBT file I/O.
+- Added isolated task schedulers, scheduler registry, scoped task ownership and declarative YAML/TOML automation.
+- Added single-script asynchronous reload callbacks and typed Future outcomes.
+- Added regression tests and compatibility documentation for the backported features.
+
 ## Typed event and service contracts
 
 - Added runtime-checked `KSLTopic<T>` and `KSLServiceKey<T>` contracts with reified Kotlin factories.
