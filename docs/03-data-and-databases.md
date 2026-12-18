@@ -981,7 +981,7 @@ Accessors include `getString`, `getInt`, `requireInt`, `getLong`, `requireLong`,
 
 ## Public API and addons
 
-`ru.privateserver.ksl.std.csv.*` is available to KSL scripts by default. Addons can import `ru.privateserver.ksl.api.*` and use `KSLCSVTable`, `KSLCSVRow`, `KSLCSVOptions`, plus the `KSLAPI.csvTable/parseCsv/readCsv/writeCsv` extensions. The CSV exports were introduced in API v15; the current development API is v19.
+KSL scripts receive `ru.privateserver.ksl.std.csv.*` through the default import list. Addons can import `ru.privateserver.ksl.std.csv.*` directly and use `KslCsvTable`, `KslCsvRow`, `KslCsvOptions`, `KslCsvFiles` and `KslCsvSchema`.
 
 
 ## Typed schemas and normalization
@@ -998,17 +998,18 @@ val schema = csvSchema {
     date("joined")
     instant("updatedAt")
 }
-val result = schema.normalize(loadCsv("data/users.csv") ?: csvTable())
+val file = File(dataFolder, "users.csv")
+val source = KslCsvFiles.read(file) ?: csvTable()
+val result = schema.normalize(source)
 if (!result.isValid) {
     result.validation.issues.forEach { issue ->
-        scriptLogger("csv").warn("CSV row " + (issue.rowNumber?.toString() ?: "-") +
-            ", column " + issue.column + ": " + issue.message)
+        println("CSV row ${issue.rowNumber ?: "-"}, column ${issue.column}: ${issue.message}")
     }
 }
 val normalized = result.table
 ```
 
-Supported schema types are `TEXT`, `INT`, `LONG`, `DECIMAL`, `DOUBLE`, `BOOLEAN`, `UUID`, `DATE` and `INSTANT`. Required values, defaults, trimming, allowed values, and a bounded issue count are supported. Addons can also call `KSLAPI.csvSchema { ... }`.
+Supported schema types are `TEXT`, `INT`, `LONG`, `DECIMAL`, `DOUBLE`, `BOOLEAN`, `UUID`, `DATE` and `INSTANT`. Required values, defaults, trimming, allowed values, and a bounded issue count are supported. Use `csvSchema { ... }` from scripts or addons.
 
 Additional table operations include `upsertBy`, `distinctBy`, `groupRowsBy`, `findAll`, `updateRows`, `renameColumn`, `takeRows`, `dropRows` and `sortedBy`. Typed row access now includes Decimal, UUID, LocalDate and Instant getters.
 
@@ -1150,15 +1151,6 @@ document.edit {
 KSLNBTFiles.save(file, document)
 ```
 
-`loadNBT` возвращает `null`, если файла ещё нет. `editNBT` сам создаёт пустой документ, если файла нет, а затем атомарно сохраняет его. Путь остаётся внутри `scripts/`, расширение должно быть `.nbt`. Стандартный лимит входного файла — 16 MiB; лимиты SNBT по умолчанию остаются 1 MiB текста, 64 уровня и 65 536 элементов. Ошибка записи не заменяет ранее существующий файл.
+`KSLNBTFiles.load` возвращает `null`, если файла ещё нет. Функция принимает обычный `File`; ограничения по умолчанию — 16 MiB сжатого файла, 64 MiB распакованных данных, 1 MiB SNBT, 64 уровня и 65 536 элементов. Ошибка записи не заменяет ранее существующий файл.
 
-
-## Реальные Paper-интеграционные проверки
-
-Бинарные load/save используют внутренний NBT runtime Minecraft и поэтому не проверяются через MockBukkit. Для них в CI запускается отдельный тестовый плагин внутри настоящего Paper 1.21.1. Он проверяет бинарный round-trip, повторное сохранение, независимость detached-документа и сохранность существующего файла при отклонённой записи.
-
-MockBukkit остаётся основной средой быстрых unit-тестов; реальный Paper используется только для интеграционной проверки NMS-зависимого пути.
-
-
----
 
