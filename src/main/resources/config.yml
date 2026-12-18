@@ -17,13 +17,18 @@ discord:
 database:
   type: sqlite
   host: localhost
-  port: 3306
+  port: 0
   name: ksl
   user: ""
   password: ""
-  # disable | trust | verify-ca | verify-full
-  ssl-mode: disable
+  # Remote databases verify the server certificate and hostname by default.
+  # For local development only, set allow-insecure-transport: true before choosing disable/trust.
+  ssl-mode: verify-full
+  allow-insecure-transport: false
   pool-size: 4
+  query-timeout-seconds: 10
+  query-max-rows: 10000
+  max-batch-rows: 1000
   # Кэш значений table() в памяти. По умолчанию: sqlite - включён, mysql/mariadb - выключен
   # (данные могут менять другие серверы или вы сами в phpMyAdmin). Очищается при /ksl reload.
   # cache: true
