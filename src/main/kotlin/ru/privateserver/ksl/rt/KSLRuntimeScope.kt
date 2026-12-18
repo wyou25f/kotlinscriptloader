@@ -111,9 +111,11 @@ class KSLRuntimeScope(val name: String) : AutoCloseable {
 
         ownership = try {
             onClose {
+                // Publish cancellation before interrupting the worker; otherwise its
+                // InterruptedException can win the completion race and mask cancellation.
+                completion.cancel(true)
                 removeTask()
                 task.cancel(true)
-                completion.cancel(true)
             }
         } catch (error: IllegalStateException) {
             if (!completion.isDone) completion.completeExceptionally(error)
