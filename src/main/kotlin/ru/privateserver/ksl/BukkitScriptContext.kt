@@ -88,8 +88,33 @@ open class BukkitScriptContext(
     /** Registers a cleanup callback. Close the returned handle to unregister it early. */
     fun onUnload(action: () -> Unit): AutoCloseable = runtimeScope.onClose(action)
 
+    private fun requireScriptDatabaseAccess() {
+        check(!contextRuntimeScope.isClosed) {
+            "[$scriptName] This script context belongs to an unloaded runtime. Reload the script before using its database API."
+        }
+        KSLSandboxAccessPolicy.requireTrustedAccess(
+            scriptName,
+            internalPlugin.isSandboxed(scriptName),
+            "database"
+        )
+    }
+
+    private fun <T> submitDatabaseOperation(
+        executor: java.util.concurrent.Executor,
+        operation: () -> T
+    ): java.util.concurrent.CompletableFuture<T> {
+        requireScriptDatabaseAccess()
+        return contextRuntimeScope.submit(executor) {
+            requireScriptDatabaseAccess()
+            operation()
+        }
+    }
+
     private val scriptDatabase: HikariDataSource
-        get() = internalPlugin.database
+        get() {
+            requireScriptDatabaseAccess()
+            return internalPlugin.database
+        }
 
 
     /** Parsed Minecraft server version, or null when the server reports an unknown format. */
@@ -609,40 +634,90 @@ open class BukkitScriptContext(
      * Future-based prepared UPDATE/INSERT/DELETE. The returned future completes on the DB writer thread.
      * Queue saturation is reported as an exceptional completion instead of blocking the caller.
      */
+    /** Future-based, parameterized write on KSL's ordered database writer. */
     fun dbExecuteAsync(sql: String, vararg args: Any?): java.util.concurrent.CompletableFuture<Int> =
-        try {
-            java.util.concurrent.CompletableFuture.supplyAsync({
-                scriptDatabase.connection.use { conn ->
-                    conn.prepareStatement(sql).use { ps ->
-                        args.forEachIndexed { i, arg -> ps.setObject(i + 1, arg) }
-                        ps.executeUpdate()
-                    }
+        submitDatabaseOperation(internalPlugin.dbExecutor) {
+            scriptDatabase.connection.use { connection ->
+                internalPlugin.databaseExecutionPolicy.prepare(connection, sql, args, query = false).use { statement ->
+                    requireScriptDatabaseAccess()
+                    statement.executeUpdate()
                 }
-            }, internalPlugin.dbExecutor)
-        } catch (ex: java.util.concurrent.RejectedExecutionException) {
-            java.util.concurrent.CompletableFuture.failedFuture(ex)
+            }
         }
 
     /**
-     * Future-based query API. [mapper] must return detached values; never return a ResultSet
-     * or JDBC object because the connection is closed before the future completes.
+     * Future-based prepared query. The mapper runs on KSL's database reader pool.
+     * It must return detached values and must not access Bukkit state.
      */
     fun <T> dbQueryAsync(
         sql: String,
         vararg args: Any?,
         mapper: (ResultSet) -> T
     ): java.util.concurrent.CompletableFuture<T> =
-        try {
-            java.util.concurrent.CompletableFuture.supplyAsync({
-                scriptDatabase.connection.use { conn ->
-                    conn.prepareStatement(sql).use { ps ->
-                        args.forEachIndexed { i, arg -> ps.setObject(i + 1, arg) }
-                        ps.executeQuery().use(mapper)
+        submitDatabaseOperation(internalPlugin.dbQueryExecutor) {
+            scriptDatabase.connection.use { connection ->
+                internalPlugin.databaseExecutionPolicy.prepare(connection, sql, args, query = true).use { statement ->
+                    requireScriptDatabaseAccess()
+                    statement.executeQuery().use { rows ->
+                        requireScriptDatabaseAccess()
+                        mapper(rows)
                     }
                 }
-            }, internalPlugin.dbQueryExecutor)
-        } catch (ex: java.util.concurrent.RejectedExecutionException) {
-            java.util.concurrent.CompletableFuture.failedFuture(ex)
+            }
+        }
+
+    /** Returns detached mapped rows, capped by database.query-max-rows. */
+    fun <T> dbQueryListAsync(
+        sql: String,
+        vararg args: Any?,
+        mapper: ResultSet.() -> T
+    ): java.util.concurrent.CompletableFuture<List<T>> =
+        submitDatabaseOperation(internalPlugin.dbQueryExecutor) {
+            scriptDatabase.connection.use { connection ->
+                KSLDatabaseSession(connection, internalPlugin.databaseExecutionPolicy) {
+                    !contextRuntimeScope.isClosed
+                }.queryList(sql, *args, mapper = mapper)
+            }
+        }
+
+    /** Returns the first detached row, or null when the query matched no rows. */
+    fun <T> dbQueryOneAsync(
+        sql: String,
+        vararg args: Any?,
+        mapper: ResultSet.() -> T
+    ): java.util.concurrent.CompletableFuture<T?> =
+        submitDatabaseOperation(internalPlugin.dbQueryExecutor) {
+            scriptDatabase.connection.use { connection ->
+                KSLDatabaseSession(connection, internalPlugin.databaseExecutionPolicy) {
+                    !contextRuntimeScope.isClosed
+                }.queryOne(sql, *args, mapper = mapper)
+            }
+        }
+
+    /**
+     * Runs a multi-statement transaction on the ordered writer thread.
+     * Exceptions roll the transaction back; successful blocks commit once.
+     */
+    fun <T> dbTransactionAsync(
+        block: KSLDatabaseSession.() -> T
+    ): java.util.concurrent.CompletableFuture<T> =
+        submitDatabaseOperation(internalPlugin.dbExecutor) {
+            scriptDatabase.connection.use { connection ->
+                var transactionActive = true
+                try {
+                    KSLDatabaseTransactions.inTransaction(connection) {
+                        val session = KSLDatabaseSession(
+                            connection,
+                            internalPlugin.databaseExecutionPolicy
+                        ) { !contextRuntimeScope.isClosed && transactionActive }
+                        val result = session.block()
+                        requireScriptDatabaseAccess()
+                        result
+                    }
+                } finally {
+                    transactionActive = false
+                }
+            }
         }
 
     fun dbExecuteYamlAsync(queryPath: String, vararg args: Any?): java.util.concurrent.CompletableFuture<Int> =
