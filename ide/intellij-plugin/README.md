@@ -1,6 +1,6 @@
 # KSL IntelliJ IDEA plugin
 
-The IntelliJ Platform plugin for Kotlin Script Loader. Version **1.2.1** adds a
+The IntelliJ Platform plugin for Kotlin Script Loader. Version **1.2.2** adds a
 local static preflight pass, dependency diagnostics, API typo checks, version
 warnings, blocking-call warnings and addon-source checks. It does not add a
 runtime dependency to the server.
@@ -30,7 +30,7 @@ through **Settings → Plugins → ⚙ → Install Plugin from Disk**.
   Paper/Spigot target is declared.
 - **Dynamic SQL:** warns when recognizable SQL passed to KSL database methods uses Kotlin string interpolation or concatenation. Prefer `?` placeholders with separate values; the check is conservative and does not attempt to resolve computed SQL variables.
 - **Blocking async waits:** warns when KSL async database/reload futures are immediately blocked with `.get()` or `.join()`.
-- **Analysis bounds:** files over 1,000,000 characters are explicitly marked as skipped rather than reported as clean. Gradle build configuration is cached by VFS modification stamps to avoid repeated disk reads during editor analysis.
+- **Analysis bounds:** files over 1,000,000 characters are explicitly marked as skipped rather than reported as clean. Gradle build configuration is cached by VFS modification stamps in project-owned user data, so it is released automatically when the IDE project closes.\n- **Java/Minecraft compatibility:** checks an explicitly configured Java toolchain/JVM target against the Paper/Spigot API version. For example, it warns when a 1.20.5+ target is configured with Java 17 instead of Java 21. It does not guess when no explicit target is declared.
 - **Async thread-safety:** warns about common Bukkit/Paper player and world
   calls inside KSL `runAsync { }`, `afterAsync { }` and `repeatAsync { }`
   blocks. The quick fix wraps a standalone statement in `runSync { ... }` (declaration lines are excluded to preserve variable scope);

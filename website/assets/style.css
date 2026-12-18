@@ -416,3 +416,13 @@
 .home-bottom-cta{border:1px solid #3b4c69;border-radius:20px;padding:28px;background:linear-gradient(115deg,#18263c,#18172f)}
 @media(max-width:900px){.home-hero{background-size:65% auto;background-position:100% 10%}}
 @media(max-width:650px){.home-hero{background-size:100% auto;background-position:100% 0%}}
+
+/* Accessibility and responsive polish */
+:focus-visible{outline:2px solid var(--cyan);outline-offset:3px;border-radius:4px}
+.site-header nav a.active{color:var(--text);position:relative}
+.site-header nav a.active::after{content:"";position:absolute;left:0;right:0;bottom:-9px;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--purple),var(--cyan))}
+.menu[aria-expanded="true"]{border-color:var(--purple);color:var(--cyan)}
+.branch-card,.download-card,.download-release-card,.card{transition:border-color .18s ease,transform .18s ease}
+.branch-card:hover,.download-card:hover,.download-release-card:hover{border-color:#665d98}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){.branch-card:hover,.download-card:hover{transform:translateY(-2px)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}

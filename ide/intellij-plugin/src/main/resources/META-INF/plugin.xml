@@ -6,7 +6,7 @@
     <description><![CDATA[
         Editor assistance for Kotlin Script Loader server scripts and addon projects.
         Adds KSL API and structured logging completion, async thread-safety diagnostics,
-        conservative SQL and blocking-wait warnings, dependency checks, quick fixes
+        conservative SQL and blocking-wait warnings, Java/Minecraft target checks, dependency checks, quick fixes
         and bounded local static preflight for scripts and addons.
         Preflight does not compile, execute scripts or connect to a server.
     ]]></description>

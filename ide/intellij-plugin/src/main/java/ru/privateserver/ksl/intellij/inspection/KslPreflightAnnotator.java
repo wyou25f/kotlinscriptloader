@@ -4,6 +4,7 @@ import com.intellij.lang.annotation.AnnotationHolder;
 import com.intellij.lang.annotation.Annotator;
 import com.intellij.lang.annotation.HighlightSeverity;
 import com.intellij.openapi.project.Project;
+import com.intellij.openapi.util.Key;
 import com.intellij.openapi.progress.ProcessCanceledException;
 import com.intellij.openapi.vfs.LocalFileSystem;
 import com.intellij.openapi.vfs.VirtualFile;
@@ -12,10 +13,7 @@ import com.intellij.psi.PsiFile;
 import org.jetbrains.annotations.NotNull;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
-import java.util.Map;
-import java.util.WeakHashMap;
 
 /** Local-only diagnostics; it never executes scripts or resolves remote artifacts. */
 public final class KslPreflightAnnotator implements Annotator {
@@ -23,8 +21,8 @@ public final class KslPreflightAnnotator implements Annotator {
     private static final String[] BUILD_CONFIGURATION_PATHS = {
         "build.gradle.kts", "build.gradle", "gradle/libs.versions.toml"
     };
-    private static final Map<Project, CachedBuildConfiguration> CONFIGURATION_CACHE =
-        Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Key<CachedBuildConfiguration> CONFIGURATION_CACHE_KEY =
+        Key.create("ru.privateserver.ksl.intellij.buildConfiguration");
 
     private record FileStamp(String path, long modificationStamp, long length) {}
     private record CachedBuildConfiguration(String basePath, List<FileStamp> stamps, String content) {}
@@ -62,7 +60,8 @@ public final class KslPreflightAnnotator implements Annotator {
         String base = project.getBasePath();
         if (base == null || base.isBlank()) return "";
 
-        synchronized (CONFIGURATION_CACHE) {
+        // Keep the cache on the Project itself so it is released with the IDE project.
+        synchronized (project) {
             List<VirtualFile> files = new ArrayList<>(BUILD_CONFIGURATION_PATHS.length);
             List<FileStamp> stamps = new ArrayList<>(BUILD_CONFIGURATION_PATHS.length);
             for (String relative : BUILD_CONFIGURATION_PATHS) {
@@ -73,7 +72,7 @@ public final class KslPreflightAnnotator implements Annotator {
                     : new FileStamp(relative, file.getModificationStamp(), file.getLength()));
             }
 
-            CachedBuildConfiguration cached = CONFIGURATION_CACHE.get(project);
+            CachedBuildConfiguration cached = project.getUserData(CONFIGURATION_CACHE_KEY);
             if (cached != null && cached.basePath().equals(base) && cached.stamps().equals(stamps)) {
                 return cached.content();
             }
@@ -92,7 +91,7 @@ public final class KslPreflightAnnotator implements Annotator {
             }
 
             String content = result.toString();
-            CONFIGURATION_CACHE.put(project,
+            project.putUserData(CONFIGURATION_CACHE_KEY,
                 new CachedBuildConfiguration(base, List.copyOf(stamps), content));
             return content;
         }

@@ -1,8 +1,28 @@
 name: Deploy KSL website to GitHub Pages
 
-# Deployment is intentionally manual. Do not publish website or download artifacts on pushes.
+# Publish website edits directly and refresh build data after successful CI runs.
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "website/**"
+      - "docs/**"
+      - ".github/workflows/pages.yml"
+  workflow_run:
+    workflows:
+      - "Build"
+      - "KSL Compatibility Build · Minecraft 1.16.5–1.21"
+      - "KSL Compatibility Build · Minecraft 1.18+"
+      - "IntelliJ Plugin"
+    types: [completed]
+    branches:
+      - main
+      - compat/mc-1.16.5-1.21
+      - compat/mc-1.18-plus
+      - compat/mc-26.4-plus-java25
+  schedule:
+    - cron: "31 5 * * 1"
 
 permissions:
   actions: read
@@ -16,6 +36,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -201,6 +222,7 @@ jobs:
               "main": ("KSL-build-", "main"),
               "compat/mc-1.16.5-1.21": ("KSL-compat-1.16.5-1.21-", "compat116"),
               "compat/mc-1.18-plus": ("KSL-compat-1.18-plus-", "compat118"),
+              "compat/mc-26.4-plus-java25": ("KSL-compat-26.4-plus-java25-", "compat264"),
           }
 
           def latest_build(branch, artifact_prefix):
@@ -272,7 +294,7 @@ jobs:
                       return {
                           "run_id": run["id"], "run_number": run.get("run_number"),
                           "sha": run.get("head_sha"), "created_at": run.get("created_at"),
-                          "html_url": run.get("html_url"), "version": "1.2.1",
+                          "html_url": run.get("html_url"), "version": "1.2.2",
                           "artifact": {"id": artifact["id"], "name": artifact.get("name"),
                                        "size_in_bytes": artifact.get("size_in_bytes"),
                                        "expired": artifact.get("expired", False)},
@@ -344,6 +366,16 @@ jobs:
           repository: ${{ github.repository }}
           github-token: ${{ github.token }}
 
+      - name: Download latest Minecraft 26.4+ artifact
+        if: steps.generate-data.outputs.compat264_run_id != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ steps.generate-data.outputs.compat264_artifact_name }}
+          path: /tmp/ksl-artifacts/compat264
+          run-id: ${{ steps.generate-data.outputs.compat264_run_id }}
+          repository: ${{ github.repository }}
+          github-token: ${{ github.token }}
+
       - name: Download latest IntelliJ plugin artifact
         if: steps.generate-data.outputs.ide_plugin_run_id != ''
         uses: actions/download-artifact@v4
@@ -370,6 +402,7 @@ jobs:
               "main": "main",
               "compat/mc-1.16.5-1.21": "compat116",
               "compat/mc-1.18-plus": "compat118",
+              "compat/mc-26.4-plus-java25": "compat264",
           }
 
           for branch, folder in specs.items():

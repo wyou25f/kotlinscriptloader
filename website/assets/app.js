@@ -5,7 +5,7 @@ async function home(){
   if(result[0].status==="fulfilled")bs=result[0].value||[];
   if(result[1].status==="fulfilled")repo=result[1].value;
   if(result[2].status==="fulfilled")rel=result[2].value;
-  const branchStat=bs.length?String(bs.length):"—";
+  const branchStat=bs.length?String(bs.filter(branch=>branch.name==="main"||branch.name.startsWith("compat/")).length):"—";
   const starStat=repo&&Number.isFinite(repo.stargazers_count)?repo.stargazers_count.toLocaleString("ru-RU"):"—";
   const releaseStat=rel&&rel.tag_name?esc(rel.tag_name):"пока нет";
   app.innerHTML='<div class="container home-page">'+
@@ -74,14 +74,27 @@ async function about(){
   shell("ABOUT KSL",'Знакомство с <span class="gradient">KotlinScriptLoader</span>',"Что это за проект, как выполняются .kts-скрипты, какие инструменты доступны и как расширять KSL под задачи сервера.",body);
 }
 async function branches(){
-  shell("BRANCH DIRECTORY","Ветки и <span class=\"gradient\">совместимость</span>","Выбери линию разработки по версии Minecraft. У каждой ветки — отдельная сборка и свой набор требований.",'<div id="branch-list" class="loading">Получаем ветки и сборки…</div>');
+  shell("BRANCH DIRECTORY","Ветки и <span class=\"gradient\">совместимость</span>","Выбери линию разработки по версии Minecraft. Для каждой ветки отдельно проверяются серверный API, Java и результат сборки.",'<div id="branch-list" class="loading">Получаем ветки и сборки…</div>');
   try{
-    await get("");const bs=SITE_DATA.branches||[],builds=SITE_DATA.builds||[];
-    const info={"main":{kind:"Основная разработка",description:"Главная линия KSL: новые функции, API и актуальные релизы.",target:"Paper 1.21.1",java:"Java 21",buildKey:"main",order:0},"compat/mc-1.16.5-1.21":{kind:"Совместимость",description:"Отдельная линия для серверов на поддерживаемом диапазоне Minecraft.",target:"Minecraft 1.16.5–1.21",java:"JVM bytecode 16",buildKey:"compat/mc-1.16.5-1.21",order:1},"compat/mc-1.18-plus":{kind:"Совместимость",description:"Отдельная линия для серверов Minecraft 1.18 и новее в пределах её API.",target:"Minecraft 1.18+",java:"JVM bytecode 17",buildKey:"compat/mc-1.18-plus",order:2}};
-    const ordered=bs.slice().sort((a,b)=>(info[a.name]?.order??99)-(info[b.name]?.order??99)||a.name.localeCompare(b.name));
-    const card=b=>{const d=info[b.name]||{kind:"Дополнительная ветка",description:"Отдельная ветка репозитория. Перед установкой проверь её README и build-конфигурацию.",target:"См. конфигурацию ветки",java:"См. build-файл",buildKey:b.name};const build=builds[d.buildKey],artifact=build&&build.artifact,sha=b.commit?.sha||"",path=b.name.split("/").map(encodeURIComponent).join("/"),targetId=d.buildKey==="main"?"build-main":d.buildKey==="compat/mc-1.16.5-1.21"?"build-compat116":d.buildKey==="compat/mc-1.18-plus"?"build-compat118":"",status=artifact?'<span class="branch-status is-ready">Сборка готова · #'+esc(build.run_number)+'</span>':build?'<span class="branch-status">Сборка найдена · артефакт недоступен</span>':'<span class="branch-status">Нет опубликованной сборки</span>';return '<article class="branch-card '+(b.name==="main"?"branch-card-primary":"")+'"><div class="branch-card-top"><span class="pill">'+(b.name==="main"?"MAIN · РЕКОМЕНДУЕТСЯ":d.kind.toUpperCase())+'</span>'+status+'</div><h3>'+esc(b.name)+'</h3><p>'+esc(d.description)+'</p><div class="branch-facts"><span><small>ЦЕЛЕВАЯ ВЕРСИЯ</small><b>'+esc(d.target)+'</b></span><span><small>JAVA / BYTECODE</small><b>'+esc(d.java)+'</b></span></div><div class="branch-card-meta">'+(sha?'<a href="'+GH+'/commit/'+esc(sha)+'" target="_blank" rel="noreferrer">Последний коммит '+sh(sha)+' ↗</a>':'<span>SHA коммита недоступен</span>')+(build?'<span>Сборка '+dt(build.created_at)+'</span>':'')+'</div><div class="branch-card-actions"><a class="btn '+(artifact?"primary":"")+'" href="'+(targetId?"./download.html#"+targetId:GH+"/tree/"+path)+'">'+(artifact?"Скачать сборку":"Подробнее о ветке")+' →</a><a class="btn" href="'+GH+'/tree/'+path+'" target="_blank" rel="noreferrer">Исходники ↗</a></div></article>'};
-    const main=ordered.filter(b=>b.name==="main"),compat=ordered.filter(b=>b.name!=="main"),known=compat.filter(b=>info[b.name]),other=compat.filter(b=>!info[b.name]);
-    $("#branch-list").outerHTML='<div class="branch-directory"><section class="branch-group"><div class="branch-group-heading"><div><span class="eyebrow">DEFAULT LINE</span><h2>Основная разработка</h2><p>Выбирай эту ветку, если начинаешь новый проект и используешь актуальную целевую версию.</p></div></div><div class="branch-main-grid">'+(main.length?main.map(card).join(""):'<div class="empty">Основная ветка не найдена в снимке репозитория.</div>')+'</div></section><section class="branch-group"><div class="branch-group-heading"><div><span class="eyebrow">MINECRAFT COMPATIBILITY</span><h2>Ветки совместимости</h2><p>Для существующих серверов на других версиях Minecraft. Сверяй версию Paper и Java перед установкой.</p></div></div><div class="branch-compat-grid">'+(known.length?known.map(card).join(""):'<div class="empty">Ветки совместимости не найдены.</div>')+'</div></section>'+(other.length?'<section class="branch-group"><div class="branch-group-heading"><div><span class="eyebrow">OTHER BRANCHES</span><h2>Другие ветки</h2></div></div><div class="branch-compat-grid">'+other.map(card).join("")+'</div></section>':'')+'<div class="branch-help"><div><b>Не уверен, какую ветку выбрать?</b><p>Сначала проверь версию Minecraft, Paper и Java на сервере, затем открой соответствующую карточку.</p></div><a class="btn" href="./download.html">Перейти к загрузкам →</a></div><p class="branch-footnote">Сведения о ветках и успешных сборках обновляются автоматически при публикации сайта.</p></div>';
+    await get("");
+    const builds=SITE_DATA.builds||{};
+    const publicBranches=(SITE_DATA.branches||[]).filter(b=>b.name==="main"||b.name.startsWith("compat/"));
+    const info={
+      "main":{kind:"Основная разработка",description:"Главная линия KSL: новые функции, API и актуальные релизы.",target:"Paper 1.21.1",java:"Java 21 · JVM 21",order:0},
+      "compat/mc-1.16.5-1.21":{kind:"Совместимость",description:"Отдельная линия с API старого Paper. Минимальный байткод — JVM 16; фактическая версия Java зависит от версии сервера.",target:"Minecraft 1.16.5–1.21",java:"JVM bytecode 16",order:1},
+      "compat/mc-1.18-plus":{kind:"Совместимость",description:"Линия на API Paper 1.18.2. Совместимость с более новыми версиями проверяется отдельной сборкой.",target:"Minecraft 1.18.2+ · проверяй CI",java:"JVM bytecode 17",order:2},
+      "compat/mc-26.4-plus-java25":{kind:"Совместимость",description:"Прототип отдельной линии на Paper 26.4.1+ и Java 25. Поддержка станет стабильной только после успешных тестов и проверки JAR.",target:"Minecraft 26.4.1+",java:"Java 25 · JVM bytecode 25",order:3}    };
+    const ordered=publicBranches.slice().sort((a,b)=>(info[a.name]?.order??99)-(info[b.name]?.order??99)||a.name.localeCompare(b.name));
+    const card=b=>{
+      const fallbackName=b.name.replace("compat/mc-","Minecraft ").replaceAll("-"," ");
+      const d=info[b.name]||{kind:"Compatibility",description:"Отдельная линия совместимости. Точный диапазон Minecraft и требования Java указаны в README этой ветки.",target:fallbackName,java:"Проверь README и build.gradle.kts"};
+      const build=builds[b.name],artifact=build&&build.artifact,sha=b.commit?.sha||"",path=b.name.split("/").map(encodeURIComponent).join("/");
+      const targetId=b.name==="main"?"build-main":b.name==="compat/mc-1.16.5-1.21"?"build-compat116":b.name==="compat/mc-1.18-plus"?"build-compat118":b.name==="compat/mc-26.4-plus-java25"?"build-compat264":"";
+      const status=artifact?'<span class="branch-status is-ready">Сборка готова · #'+esc(build.run_number)+'</span>':build?'<span class="branch-status">Сборка найдена · артефакт недоступен</span>':'<span class="branch-status">Нет опубликованной сборки</span>';
+      return '<article class="branch-card '+(b.name==="main"?"branch-card-primary":"")+'"><div class="branch-card-top"><span class="pill">'+(b.name==="main"?"MAIN · РЕКОМЕНДУЕТСЯ":d.kind.toUpperCase())+'</span>'+status+'</div><h3>'+esc(b.name)+'</h3><p>'+esc(d.description)+'</p><div class="branch-facts"><span><small>ЦЕЛЕВАЯ ВЕРСИЯ</small><b>'+esc(d.target)+'</b></span><span><small>JAVA / BYTECODE</small><b>'+esc(d.java)+'</b></span></div><div class="branch-card-meta">'+(sha?'<a href="'+GH+'/commit/'+esc(sha)+'" target="_blank" rel="noreferrer">Последний коммит '+sh(sha)+' ↗</a>':'<span>SHA коммита недоступен</span>')+(build?'<span>Сборка '+dt(build.created_at)+'</span>':'')+'</div><div class="branch-card-actions"><a class="btn '+(artifact?"primary":"")+'" href="'+(targetId?"./download.html#"+targetId:GH+"/tree/"+path)+'">'+(artifact?"Скачать сборку":"Подробнее о ветке")+' →</a><a class="btn" href="'+GH+'/tree/'+path+'" target="_blank" rel="noreferrer">Исходники ↗</a></div></article>';
+    };
+    const main=ordered.filter(b=>b.name==="main"),compat=ordered.filter(b=>b.name.startsWith("compat/"));
+    $("#branch-list").outerHTML='<div class="branch-directory"><section class="branch-group"><div class="branch-group-heading"><div><span class="eyebrow">DEFAULT LINE</span><h2>Основная разработка</h2><p>Выбирай эту ветку для нового проекта на актуальной целевой версии.</p></div></div><div class="branch-main-grid">'+(main.length?main.map(card).join(""):'<div class="empty">Основная ветка не найдена в снимке репозитория.</div>')+'</div></section><section class="branch-group"><div class="branch-group-heading"><div><span class="eyebrow">MINECRAFT COMPATIBILITY</span><h2>Ветки совместимости</h2><p>Показываем только постоянные compatibility-ветки. Временные feature, port и Dependabot-ветки не смешиваются с поддерживаемыми сборками.</p></div></div><div class="branch-compat-grid">'+(compat.length?compat.map(card).join(""):'<div class="empty">Постоянные ветки совместимости пока не найдены.</div>')+'</div></section><div class="branch-help"><div><b>Не уверен, какую ветку выбрать?</b><p>Сначала проверь версии Minecraft, Paper и Java на сервере, затем сверяйся с требованиями конкретной ветки и её успешной CI-сборкой.</p></div><a class="btn" href="./download.html">Перейти к загрузкам →</a></div><p class="branch-footnote">Временные ветки разработки скрыты. Данные о постоянных ветках и сборках обновляются при публикации сайта.</p></div>';
   }catch(e){$("#branch-list").innerHTML='Не удалось загрузить данные сайта. '+ext(GH+"/branches","Открыть список веток на GitHub")}
 }
 async function download(){
@@ -89,14 +102,16 @@ async function download(){
   try{
     await get("");
     const release=SITE_DATA.release,builds=SITE_DATA.builds||{},ide=SITE_DATA.ide_plugin;
+    const publicBranchNames=(SITE_DATA.branches||[]).map(branch=>branch.name).filter(name=>name==="main"||name.startsWith("compat/")).sort((a,b)=>a==="main"?-1:b==="main"?1:a.localeCompare(b));
     const formatSize=n=>n?((n/1048576).toFixed(1)+" MB"):"";
     const releaseAssets=release?(release.assets||[]).filter(a=>/\.jar$/i.test(a.name)).sort((a,b)=>{
       const rank=n=>n.includes("-mc-1.16.5-1.21")?1:n.includes("-mc-1.18-plus")?2:0;
       return rank(a.name)-rank(b.name);
     }):[];
     const releaseTarget=a=>{
-      if(a.name.includes("-mc-1.16.5-1.21"))return {label:"Paper 1.16.5–1.21.x",detail:"Java 16+ · широкая совместимая сборка"};
-      if(a.name.includes("-mc-1.18-plus"))return {label:"Paper 1.18.2 и новее",detail:"Java 17+ · совместимая сборка для новых серверов"};
+      if(a.name.includes("-mc-1.16.5-1.21"))return {label:"Paper 1.16.5–1.21.x",detail:"JVM bytecode 16 · Java сервера зависит от версии Minecraft"};
+      if(a.name.includes("-mc-1.18-plus"))return {label:"Paper 1.18.2 baseline",detail:"JVM bytecode 17 · новые версии сервера требуют отдельной CI-проверки"};
+      if(a.name.includes("-mc-26.4-plus-java25"))return {label:"Paper 26.4.1+",detail:"Java 25 · отдельная compatibility-ветка"};
       return {label:"Paper 1.21.1",detail:"Java 21 · основная ветка KSL"};
     };
     const stable=release&&releaseAssets.length?(()=>{
@@ -130,12 +145,15 @@ async function download(){
       '<section class="download-hero"><div class="download-hero-copy"><span class="eyebrow">KOTLINSCRIPTLOADER · DOWNLOAD CENTER</span><h2>Твоя сборка KSL.<br><span class="gradient">Без лишних поисков.</span></h2><p>Официальные релизы, совместимые версии Minecraft и инструменты разработчика — в одном месте.</p><div class="download-hero-actions"><a class="btn primary" href="#stable-download">Выбрать сборку ↓</a><a class="download-hero-link" href="'+GH+'/releases">Все релизы ↗</a></div></div><div class="download-hero-mark"><div class="download-hero-logo">K</div><span>STABLE RELEASE</span><strong>'+esc(release?.tag_name||"KSL")+'</strong><small>'+(release?.published_at?("Опубликован "+dt(release.published_at)):"Последняя версия")+'</small></div></section>'+
       '<section class="download-section" id="stable-download"><div class="download-section-heading"><div><span class="eyebrow">SERVER PLUGIN</span><h2>Скачать KotlinScriptLoader</h2><p class="download-muted">Один список вместо отдельных кнопок для каждой сборки. Выбери версию Minecraft — ссылка обновится автоматически.</p></div></div>'+stable+'</section>'+highlights+
       '<section class="download-section"><div class="download-section-heading"><div><span class="eyebrow">LATEST CI BUILDS</span><h2>Последние тестовые сборки</h2><p class="download-muted">Свежие сборки веток из GitHub Actions. Для обычной установки предпочтителен стабильный релиз выше.</p></div></div><div class="download-build-grid">'+
-      buildCard("main","Основная ветка","Paper 1.21.1 · main","build-main")+
-      buildCard("compat/mc-1.16.5-1.21","Minecraft 1.16.5–1.21","compat/mc-1.16.5-1.21","build-compat116")+
-      buildCard("compat/mc-1.18-plus","Minecraft 1.18+","compat/mc-1.18-plus","build-compat118")+
+      publicBranchNames.map(name=>{
+        const title=name==="main"?"Основная ветка":name.replace("compat/mc-","Minecraft ");
+        const target=name==="main"?"Paper 1.21.1 · Java 21":name==="compat/mc-1.16.5-1.21"?"Minecraft 1.16.5–1.21 · JVM bytecode 16":name==="compat/mc-1.18-plus"?"Minecraft 1.18.2+ · JVM bytecode 17":name==="compat/mc-26.4-plus-java25"?"Paper 26.4.1+ · Java 25":"Compatibility branch · проверь README и CI";
+        const id=name==="main"?"build-main":name==="compat/mc-1.16.5-1.21"?"build-compat116":name==="compat/mc-1.18-plus"?"build-compat118":"build-"+name.replace(/[^a-z0-9]+/gi,"-").toLowerCase();
+        return buildCard(name,title,target,id);
+      }).join("")+
       '</div></section>'+
       '<section class="download-section"><div class="download-section-heading"><div><span class="eyebrow">DEVELOPER TOOLING</span><h2>Плагин для IntelliJ IDEA</h2><p class="download-muted">Автодополнение публичного API KSL и диагностика потенциально небезопасных Bukkit-вызовов.</p></div></div>'+plugin+'</section>'+
-      '<section class="download-section download-source"><div><span class="eyebrow">SOURCE ARCHIVES</span><h2>Исходники KSL</h2><p class="download-muted">ZIP-архив содержит исходный код выбранной ветки, а не готовый JAR-плагин.</p></div><div class="download-select"><select class="select" id="branch"><option value="main">main — основная ветка</option><option value="compat/mc-1.16.5-1.21">compat/mc-1.16.5-1.21</option><option value="compat/mc-1.18-plus">compat/mc-1.18-plus</option></select><a class="btn" id="zip" href="'+GH+'/archive/refs/heads/main.zip">↓ Скачать исходники</a></div></section>'+
+      '<section class="download-section download-source"><div><span class="eyebrow">SOURCE ARCHIVES</span><h2>Исходники KSL</h2><p class="download-muted">ZIP-архив содержит исходный код выбранной ветки, а не готовый JAR-плагин.</p></div><div class="download-select"><select class="select" id="branch">'+publicBranchNames.map(name=>'<option value="'+esc(name)+'">'+esc(name)+'</option>').join("")+'</select><a class="btn" id="zip" href="'+GH+'/archive/refs/heads/main.zip">↓ Скачать исходники</a></div></section>'+
       '<div class="notice">Стабильные JAR берутся из GitHub Releases. CI-сборки и плагины для IDE публикуются отдельно после успешных проверок.</div><div class="download-footer-links">'+ext(GH+"/actions/workflows/build.yml","Сборки KSL")+' · '+ext(GH+"/actions/workflows/ide-plugin.yml","Сборки IDE-плагина")+' · '+ext(GH+"/releases","Релизы")+' · '+ext(GH+"/branches","Ветки")+'</div></div>';
     $("#download-content").outerHTML=html;
     const variant=$("#release-variant");
@@ -400,5 +418,13 @@ try{
 }
 }
 
-$(".menu")?.addEventListener("click",()=>document.querySelector(".site-header nav")?.classList.toggle("open"));let cur=location.pathname.split("/").pop()||"index.html";document.querySelectorAll(".site-header nav a").forEach(a=>{if(a.getAttribute("href")==="./"+cur)a.classList.add("active")});let fn={home,about,branches,download,development,docs,source,changelog}[app?.dataset.page]||home;fn().catch(e=>{app.innerHTML='<div class="container"><h1>Ошибка загрузки</h1><p class="error">'+esc(e.message)+'</p></div>'});
+const menuButton=$(".menu"),siteNav=$(".site-header nav");
+menuButton?.addEventListener("click",()=>{
+  const isOpen=siteNav?.classList.toggle("open")??false;
+  menuButton.setAttribute("aria-expanded",String(isOpen));
+});
+siteNav?.querySelectorAll("a").forEach(link=>link.addEventListener("click",()=>{
+  siteNav.classList.remove("open");
+  menuButton?.setAttribute("aria-expanded","false");
+}));let cur=location.pathname.split("/").pop()||"index.html";document.querySelectorAll(".site-header nav a").forEach(a=>{if(a.getAttribute("href")==="./"+cur)a.classList.add("active")});let fn={home,about,branches,download,development,docs,source,changelog}[app?.dataset.page]||home;fn().catch(e=>{app.innerHTML='<div class="container"><h1>Ошибка загрузки</h1><p class="error">'+esc(e.message)+'</p></div>'});
 })();

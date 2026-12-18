@@ -15,6 +15,7 @@ Use the native Bash entry points from the repository root:
 | ./build.sh -Task Diagnose | Strict local environment check |
 | ./scripts/test-build.sh --detailed | Test suite plus local reports |
 | ./scripts/inspect-jar.sh | Inspect the newest JAR, or pass an explicit JAR path |
+| ./scripts/compatibility-diff.sh [base] [compat] | Compare portable API/DSL/STD changes since the merge base and export a review patch |
 | ./scripts/diagnose-environment.sh | Print environment diagnostics (use --strict for a failing exit code) |
 | ./scripts/collect-diagnostics.sh | Bundle local reports and test results |
 
@@ -26,6 +27,7 @@ Examples (run from the repository root):
     ./build.sh Quality --offline
     ./scripts/test-build.sh --detailed --open-report
     ./scripts/inspect-jar.sh build/libs/KotlinScriptLoader-1.2.2.jar
+    ./scripts/compatibility-diff.sh main compat/mc-1.16.5-1.21
     ./scripts/collect-diagnostics.sh --include-build-output --run-environment-check
 
 ## Windows and PowerShell
@@ -36,6 +38,7 @@ PowerShell 7+ remains supported:
     ./build.ps1 -Task Quality -NoDaemon
     ./scripts/Test-Build.ps1 -Detailed
     ./scripts/Inspect-Jar.ps1
+    ./scripts/Compatibility-Diff.ps1 -BaseBranch main -CompatBranch compat/mc-1.16.5-1.21
     ./scripts/Collect-Diagnostics.ps1 -IncludeBuildOutput -RunEnvironmentCheck
 
 The .ps1 and .sh entry points share task names and report locations. Bash scripts are native implementations rather than PowerShell compatibility wrappers.

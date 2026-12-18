@@ -296,4 +296,18 @@ class KSLGenerationRuntimeTest {
         assertNull(manager.activeGeneration("lifecycle/active"))
     }
 
+
+    @Test
+    fun `generation numbers stay unique across script removal without per-script counters`() {
+        val manager = manager()
+        val first = manager.begin("temporary/script", "stamp-1", "compiled-1")
+        manager.withCandidate(first) { }
+        manager.fail(first)
+
+        val second = manager.begin("different/script", "stamp-2", "compiled-2")
+        assertTrue(second.number > first.number)
+        manager.fail(second)
+        manager.close()
+    }
+
 }

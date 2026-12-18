@@ -6,13 +6,12 @@ import static org.junit.jupiter.api.Assertions.*;
 class KslCompletionContributorTest {
     @Test
     void suggestsNewDatabaseNbtSchematicAndCsvApis() {
-        var suggestions = KslCompletionContributor.suggestions();
-        assertTrue(suggestions.stream().anyMatch(item -> item.lookup().equals("loadNBT(fileName)")));
-        assertTrue(suggestions.stream().anyMatch(item -> item.lookup().equals("loadSchematic(fileName)")));
-        assertTrue(suggestions.stream().anyMatch(item -> item.lookup().equals("csvTable(\"id\", \"name\")")));
-        assertTrue(suggestions.stream().anyMatch(item -> item.lookup().equals("editCsv(fileName, columns) { }")));
-        assertTrue(suggestions.stream().anyMatch(item -> item.lookup().equals("csvSchema { ... }")));
-        assertTrue(suggestions.stream().anyMatch(item -> item.lookup().equals("table.upsertBy(\"id\", values)")));
+        assertTrue(KslCompletionContributor.hasSuggestion("loadNBT(fileName)"));
+        assertTrue(KslCompletionContributor.hasSuggestion("loadSchematic(fileName)"));
+        assertTrue(KslCompletionContributor.hasSuggestion("csvTable(\"id\", \"name\")"));
+        assertTrue(KslCompletionContributor.hasSuggestion("editCsv(fileName, columns) { }"));
+        assertTrue(KslCompletionContributor.hasSuggestion("csvSchema { ... }"));
+        assertTrue(KslCompletionContributor.hasSuggestion("table.upsertBy(\"id\", values)"));
     }
 
     @Test
