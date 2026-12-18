@@ -5,6 +5,7 @@ import org.bukkit.Material
 import org.bukkit.entity.Ageable
 import org.bukkit.entity.LivingEntity
 import org.bukkit.entity.Mob
+import org.bukkit.inventory.EquipmentSlot
 import org.bukkit.inventory.ItemStack
 import org.bukkit.util.Vector
 import net.kyori.adventure.text.minimessage.MiniMessage
@@ -58,18 +59,18 @@ class KSLEntityBuilder(
 
         item("HAND")?.let { eq.setItemInMainHand(it) }
         item("OFFHAND")?.let { eq.setItemInOffHand(it) }
-        item("HELMET")?.let { eq.helmet = it }
-        item("CHESTPLATE")?.let { eq.chestplate = it }
-        item("LEGGINGS")?.let { eq.leggings = it }
-        item("BOOTS")?.let { eq.boots = it }
+        item("HELMET")?.let { eq.setItem(EquipmentSlot.HEAD, it) }
+        item("CHESTPLATE")?.let { eq.setItem(EquipmentSlot.CHEST, it) }
+        item("LEGGINGS")?.let { eq.setItem(EquipmentSlot.LEGS, it) }
+        item("BOOTS")?.let { eq.setItem(EquipmentSlot.FEET, it) }
 
         dropChance?.let { chance ->
-            eq.itemInMainHandDropChance = chance
-            eq.itemInOffHandDropChance = chance
-            eq.helmetDropChance = chance
-            eq.chestplateDropChance = chance
-            eq.leggingsDropChance = chance
-            eq.bootsDropChance = chance
+            eq.setDropChance(EquipmentSlot.HAND, chance)
+            eq.setDropChance(EquipmentSlot.OFF_HAND, chance)
+            eq.setDropChance(EquipmentSlot.HEAD, chance)
+            eq.setDropChance(EquipmentSlot.CHEST, chance)
+            eq.setDropChance(EquipmentSlot.LEGS, chance)
+            eq.setDropChance(EquipmentSlot.FEET, chance)
         }
     }
 
@@ -172,7 +173,7 @@ class KSLEntityBuilder(
         equipment.setItemInMainHand(item.clone())
         dropChance?.let {
             require(it.isFinite() && it in 0.0f..1.0f) { "Шанс выпадения должен быть от 0 до 1" }
-            equipment.itemInMainHandDropChance = it
+            equipment.setDropChance(EquipmentSlot.HAND, it)
         }
     }
 
@@ -181,43 +182,43 @@ class KSLEntityBuilder(
         equipment.setItemInOffHand(item.clone())
         dropChance?.let {
             require(it.isFinite() && it in 0.0f..1.0f) { "Шанс выпадения должен быть от 0 до 1" }
-            equipment.itemInOffHandDropChance = it
+            equipment.setDropChance(EquipmentSlot.OFF_HAND, it)
         }
     }
 
     fun helmet(item: ItemStack, dropChance: Float? = null) {
         val equipment = entity.equipment ?: return
-        equipment.helmet = item.clone()
+        equipment.setItem(EquipmentSlot.HEAD, item.clone())
         dropChance?.let {
             require(it.isFinite() && it in 0.0f..1.0f) { "Шанс выпадения должен быть от 0 до 1" }
-            equipment.helmetDropChance = it
+            equipment.setDropChance(EquipmentSlot.HEAD, it)
         }
     }
 
     fun chestplate(item: ItemStack, dropChance: Float? = null) {
         val equipment = entity.equipment ?: return
-        equipment.chestplate = item.clone()
+        equipment.setItem(EquipmentSlot.CHEST, item.clone())
         dropChance?.let {
             require(it.isFinite() && it in 0.0f..1.0f) { "Шанс выпадения должен быть от 0 до 1" }
-            equipment.chestplateDropChance = it
+            equipment.setDropChance(EquipmentSlot.CHEST, it)
         }
     }
 
     fun leggings(item: ItemStack, dropChance: Float? = null) {
         val equipment = entity.equipment ?: return
-        equipment.leggings = item.clone()
+        equipment.setItem(EquipmentSlot.LEGS, item.clone())
         dropChance?.let {
             require(it.isFinite() && it in 0.0f..1.0f) { "Шанс выпадения должен быть от 0 до 1" }
-            equipment.leggingsDropChance = it
+            equipment.setDropChance(EquipmentSlot.LEGS, it)
         }
     }
 
     fun boots(item: ItemStack, dropChance: Float? = null) {
         val equipment = entity.equipment ?: return
-        equipment.boots = item.clone()
+        equipment.setItem(EquipmentSlot.FEET, item.clone())
         dropChance?.let {
             require(it.isFinite() && it in 0.0f..1.0f) { "Шанс выпадения должен быть от 0 до 1" }
-            equipment.bootsDropChance = it
+            equipment.setDropChance(EquipmentSlot.FEET, it)
         }
     }
 
