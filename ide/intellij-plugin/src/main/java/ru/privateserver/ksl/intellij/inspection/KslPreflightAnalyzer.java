@@ -278,10 +278,12 @@ public final class KslPreflightAnalyzer {
     }
 
     private static int requiredJavaVersion(int major, int minor, int patch) {
+        if (major >= 26) return 25;
         if (major != 1) return -1;
-        if (minor > 20 || (minor == 20 && patch >= 5)) return 21;
-        if (minor >= 18) return 17;
-        if (minor == 17) return 16;
+        if (minor >= 20) return 21;
+        if (minor >= 17) return 17;
+        if (minor == 16 && patch >= 5) return 16;
+        if (minor >= 12) return 11;
         return 8;
     }
 
