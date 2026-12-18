@@ -1,11 +1,13 @@
 package ru.privateserver.ksl.std.json
 
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class JsonExtensionsTest {
@@ -85,5 +87,98 @@ class JsonExtensionsTest {
         assertThrows(IllegalArgumentException::class.java) { Float.POSITIVE_INFINITY.toJsonElement() }
         assertThrows(IllegalArgumentException::class.java) { mapOf(1 to "bad").toJsonElement() }
         assertThrows(IllegalArgumentException::class.java) { Any().toJsonElement() }
+    }
+
+    @Test
+    fun parserAndFormatterSupportCompactAndPrettyJson() {
+        val parsed = parseJson("""{"name":"KSL","enabled":true}""")
+        assertEquals("""{"name":"KSL","enabled":true}""", parsed.toJsonString())
+        assertTrue(parsed.toJsonString(pretty = true).contains("\n"))
+        assertEquals(JsonNull, parseJsonOrNull("null"))
+        assertNull(parseJsonOrNull("{broken"))
+        assertThrows(IllegalArgumentException::class.java) { parseJson("") }
+    }
+
+    @Test
+    fun compatibleParserAcceptsJsonCommentsTrailingCommasAndBom() {
+        val source = "\uFEFF" + """
+            {
+              // values from older hand-edited config files
+              "name": "KSL",
+              "items": [1, 2,],
+            }
+        """.trimIndent()
+
+        val parsed = parseJsonCompatible(source) as JsonObject
+        assertEquals("KSL", parsed.string("name"))
+        assertEquals(2, parsed.arrayValue("items")?.size)
+        assertThrows(IllegalArgumentException::class.java) {
+            parseJson("""{"name":"KSL", // comment
+                "items":[1,2,]}""")
+        }
+        assertEquals(null, parseJsonCompatibleOrNull("{broken"))
+    }
+
+    @Test
+    fun conversionPreservesLargeNumbersAndSupportsTomlTemporalValues() {
+        val tree = parseJson(
+            """{"large":9223372036854775808,"precise":0.123456789012345678901,"date":"2026-11-17"}"""
+        )
+        val values = tree.toKotlinValue() as Map<*, *>
+
+        assertTrue(values["large"] is java.math.BigInteger)
+        assertEquals(java.math.BigDecimal("0.123456789012345678901"), values["precise"])
+        assertEquals(tree, values.toJsonElement())
+        assertEquals(JsonPrimitive("2026-11-17"), java.time.LocalDate.parse("2026-11-17").toJsonElement())
+    }
+
+    @Test
+    fun conversionRejectsCyclesAndEnforcesDepthNodeAndSequenceLimits() {
+        val cycle = mutableListOf<Any?>()
+        cycle.add(cycle)
+
+        assertThrows(IllegalArgumentException::class.java) { cycle.toJsonElement() }
+        assertThrows(IllegalArgumentException::class.java) {
+            listOf(listOf("deep")).toJsonElement(KSLJsonLimits(maxDepth = 1))
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            listOf("one", "two").toJsonElement(KSLJsonLimits(maxNodes = 2))
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            sequenceOf(1, 2, 3).toJsonElement(KSLJsonLimits(maxCollectionItems = 2))
+        }
+    }
+
+    @Test
+    fun jsonPointerResolvesKeysWithDotsSlashesAndTildes() {
+        val tree = parseJson(
+            """{"a.b":{"x/y":"value"},"tilde~key":[{"ok":true}]}"""
+        )
+
+        assertEquals("value", tree.atJsonPointer("/a.b/x~1y")?.stringOrNull())
+        assertEquals(true, tree.atJsonPointer("/tilde~0key/0/ok")?.booleanOrNull())
+        assertNull(tree.atJsonPointer("not/a/pointer"))
+    }
+
+    @Test
+    fun nestedPathsResolveObjectKeysAndArrayIndices() {
+        val value = parseJson("""{"profile":{"roles":[{"name":"admin"}]}}""")
+        assertEquals("admin", value.stringAtPath("profile.roles.0.name"))
+        assertEquals("admin", value.requireAtPath("profile.roles.0.name").stringOrNull())
+        assertNull(value.atPath("profile.roles.4.name"))
+        assertNull(value.atPath("profile.roles.not-an-index.name"))
+        assertThrows(IllegalArgumentException::class.java) { value.requireAtPath("missing.path") }
+    }
+
+    @Test
+    fun deepMergeRecursivelyOverridesObjectsAndReplacesArrays() {
+        val base = parseJson("""{"profile":{"name":"R","rank":"member"},"items":[1,2],"enabled":true}""") as JsonObject
+        val override = parseJson("""{"profile":{"rank":"admin"},"items":[3],"new":"value"}""") as JsonObject
+        val merged = base.deepMerge(override)
+        assertEquals("R", merged.objectValue("profile")?.string("name"))
+        assertEquals("admin", merged.objectValue("profile")?.string("rank"))
+        assertEquals("[3]", merged.arrayValue("items").toString())
+        assertEquals("value", merged.string("new"))
+        assertEquals(true, merged.bool("enabled"))
     }
 }
