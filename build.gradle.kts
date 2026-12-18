@@ -149,7 +149,7 @@ val verifyShadowJar by tasks.registering {
                 "ru/privateserver/ksl/api/KSLLogLevel.class",
                 "ru/privateserver/ksl/api/KSLLoggerConfig.class",
                 "ru/privateserver/ksl/api/KSLLoggingPolicy.class",
-                "ru/privateserver/ksl/diagnostics/KSLValidationReportWriter.class",
+                "ru/privateserver/ksl/KSLValidationReportWriter.class",
                 "ru/privateserver/ksl/KSLScriptValidationResult.class",
                 "ru/privateserver/ksl/KSLDatabaseSession.class",
                 "ru/privateserver/ksl/database/KSLDatabaseExecutionPolicy.class",
