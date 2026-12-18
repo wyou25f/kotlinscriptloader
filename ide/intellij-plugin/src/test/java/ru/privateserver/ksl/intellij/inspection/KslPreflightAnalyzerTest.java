@@ -183,4 +183,45 @@ class KslPreflightAnalyzerTest {
             """, "");
         assertTrue(diagnostics.isEmpty());
     }
+
+    @Test
+    void warnsWhenJavaTargetIsBelowThePaperRuntimeMinimum() {
+        var diagnostics = KslPreflightAnalyzer.analyze(
+            "fun createAddon() = Unit",
+            """
+            dependencies {
+                compileOnly("io.papermc.paper:paper-api:1.20.6-R0.1-SNAPSHOT")
+            }
+            kotlin { jvmToolchain(17) }
+            """
+        );
+        assertTrue(diagnostics.stream().anyMatch(d ->
+            d.code().equals("java-target-compatibility")
+                && d.message().contains("minimum Java 21")));
+    }
+
+    @Test
+    void acceptsJavaEightForLegacyMinecraftAndJavaTwentyOneForModernMinecraft() {
+        var legacy = KslPreflightAnalyzer.analyze(
+            "fun createAddon() = Unit",
+            """
+            dependencies {
+                compileOnly("org.spigotmc:spigot-api:1.12.2-R0.1-SNAPSHOT")
+            }
+            java { sourceCompatibility = JavaVersion.VERSION_1_8 }
+            """
+        );
+        assertTrue(legacy.stream().noneMatch(d -> d.code().equals("java-target-compatibility")));
+
+        var modern = KslPreflightAnalyzer.analyze(
+            "fun createAddon() = Unit",
+            """
+            dependencies {
+                compileOnly("io.papermc.paper:paper-api:1.21.1-R0.1-SNAPSHOT")
+            }
+            kotlin { jvmToolchain(21) }
+            """
+        );
+        assertTrue(modern.stream().noneMatch(d -> d.code().equals("java-target-compatibility")));
+    }
 }
