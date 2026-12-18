@@ -1,8 +1,23 @@
 name: Deploy KSL website to GitHub Pages
 
-# Deployment is intentionally manual. Do not publish website or download artifacts on pushes.
+# Publish website edits directly and refresh build data after successful CI runs.
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "website/**"
+      - "docs/**"
+      - ".github/workflows/pages.yml"
+  workflow_run:
+    workflows:
+      - "Build"
+      - "KSL Compatibility Build · Minecraft 1.16.5–1.21"
+      - "KSL Compatibility Build · Minecraft 1.18+"
+      - "IntelliJ Plugin"
+    types: [completed]
+  schedule:
+    - cron: "31 5 * * 1"
 
 permissions:
   actions: read
@@ -16,6 +31,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
