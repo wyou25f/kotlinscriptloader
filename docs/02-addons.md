@@ -892,3 +892,24 @@ Reload parses and validates the complete document and resolves every enabled han
 **Security and threads:** configuration can only select a registered handler ID. It cannot execute Kotlin, Java, reflection or shell commands. Handlers run on KSL's worker thread; switch explicitly to the Bukkit main thread before touching worlds, players, entities or inventories. The parser caps input at 1 Mi-character, entries at 256, nested argument depth at 8, and scheduling delays at 30 days. This first version supports delayed and periodic triggers; event-driven triggers are intentionally not inferred from arbitrary config text.
 
 
+
+
+---
+
+## Asynchronous reload outcomes
+
+Use `reloadScriptAsync` when an addon needs to recompile one script without blocking its caller. The callback receives `true` for a successful reload, `false` for a compile/load failure, and `null` when another reload already owns the coordinator.
+
+For Kotlin callers, the `ru.privateserver.ksl.api.*` package also provides `reloadScriptFuture` and `reloadScriptsFuture`. They map the legacy nullable callback state to `KSLReloadOutcome.Busy`, and return explicit `Script` or `Batch` results.
+
+```kotlin
+api.reloadScriptFuture("events/join").thenAccept { outcome ->
+    when (outcome) {
+        is KSLReloadOutcome.Script -> logger.info("Reloaded: ${outcome.reloaded}")
+        KSLReloadOutcome.Busy -> logger.info("Reload already running")
+        is KSLReloadOutcome.Batch -> Unit
+    }
+}
+```
+
+The future completes on the reload callback thread. Do not mutate Bukkit state there; schedule those changes on the server's main thread.
