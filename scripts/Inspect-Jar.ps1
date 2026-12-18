@@ -38,16 +38,16 @@ try {
     } else { $Issues.Add("plugin.yml missing") }
 
     $Required = @(
-        "ru/privateserver/ksl/api/KSLLogger.class"
-        "ru/privateserver/ksl/api/KSLLogLevel.class"
-        "ru/privateserver/ksl/api/KSLLoggerConfig.class"
-        "ru/privateserver/ksl/api/KSLLoggingPolicy.class"
+        "ru/privateserver/ksl/api/KSLLogger.class",
+        "ru/privateserver/ksl/api/KSLLogLevel.class",
+        "ru/privateserver/ksl/api/KSLLoggerConfig.class",
+        "ru/privateserver/ksl/api/KSLLoggingPolicy.class",
         "ru/privateserver/ksl/KSLValidationReportWriter.class",
         "ru/privateserver/ksl/KSLScriptValidationResult.class",
         "ru/privateserver/ksl/KSLDatabaseSession.class",
-        "ru/privateserver/ksl/database/KSLDatabaseExecutionPolicy.class"
-        "ru/privateserver/ksl/database/KSLDatabaseTransactions.class"
-        "org/postgresql/Driver.class"
+        "ru/privateserver/ksl/database/KSLDatabaseExecutionPolicy.class",
+        "ru/privateserver/ksl/database/KSLDatabaseTransactions.class",
+        "org/postgresql/Driver.class",
         "ru/privateserver/ksl/api/KSLApiProvider.class",
         "ru/privateserver/ksl/api/KSLPublicApiKt.class",
         "ru/privateserver/ksl/rt/KSLCache.class",
@@ -90,7 +90,7 @@ try {
         "ru/privateserver/ksl/api/KSLAddonScope.class",
         "ru/privateserver/ksl/mcp/KSLMcpServer.class",
         "ru/privateserver/ksl/mcp/KSLMcpProtocol.class",
-        "ru/privateserver/ksl/mcp/KSLMcpSecurity.class"
+        "ru/privateserver/ksl/mcp/KSLMcpSecurity.class",
     )
     foreach ($Entry in $Required) {
         if ($Archive.GetEntry($Entry)) { Write-Host "[OK] $Entry" -ForegroundColor Green }
