@@ -1,23 +1,38 @@
 # KSL compatibility tracks
 
-This directory is the source of truth for compatibility planning. A branch is advertised as supported only after its own dependency set, bytecode target, runtime Java requirement, tests and packaged JAR have been verified.
+This directory is the source of truth for compatibility planning. A branch is advertised as supported only after its dependency set, bytecode target, runtime Java requirement, tests and packaged JAR have been verified.
+
+## Paper and Java runtime matrix
+
+The current Paper documentation lists these server runtime requirements:
+
+| Paper / Minecraft range | Minimum server Java |
+|---|---:|
+| 1.7.10–1.11 | 8 |
+| 1.12–1.16.4 | 11 |
+| 1.16.5 | 16 |
+| 1.17–1.19 | 17 |
+| 1.20–1.21.11 | 21 |
+| 26.1+ | 25 |
+
+Source: [PaperMC — Getting started / Requirements](https://docs.papermc.io/paper/getting-started/).
+
+The class-file target and the Java version required by the Minecraft server are different facts. A KSL JAR compiled to bytecode 16 cannot run on Java 8 even if an older Minecraft server itself can run on Java 8.
 
 ## Active tracks
 
 | Branch | Compile API baseline | KSL bytecode | Build JDK | Status |
 |---|---|---:|---:|---|
 | `main` | Paper 1.21.1 | 21 | 21 | Active |
-| `compat/mc-1.16.5-1.21` | Paper 1.16.5 | 16 | 21 | Active |
+| `compat/mc-1.16.5-1.21` | Paper 1.16.5 | 16 | 21 | Active; server Java depends on the selected Minecraft release |
 | `compat/mc-1.18-plus` | Paper 1.18.2 | 17 | 21 | Active; newer server versions still need verification |
-
-The class-file target and the Java version required by the Minecraft server are different facts. For example, a plugin built for bytecode 16 cannot run on Java 8 even if an older Minecraft server itself can run on Java 8.
 
 ## Requested tracks under investigation
 
-- **Java 8 / Minecraft 1.8+:** one branch cannot honestly promise Java 8 across all modern Minecraft versions. The Java-8 track must stop before upstream server requirements move to newer Java, and KSL's own bytecode and JDK API usage must be audited down to Java 8.
-- **Minecraft 1.12.2+:** define a tested upper bound instead of using an unverified open-ended . Paper/Spigot API signatures and Java requirements change across this range.
-- **LTS:** Java has LTS releases, but Minecraft/Paper does not provide one universal LTS compatibility label for KSL. The exact server versions to maintain must be recorded in the track manifest before a branch is advertised as LTS.
-- **Minecraft 26.4+:** first verify that the Paper API for the target release is published, then confirm the required JDK, Kotlin/JVM target, dependency coordinates and API changes. The branch must not be created from a newer source tree and labelled supported before it builds.
+- **Java 8 / Minecraft 1.8+:** Java 8 is not valid for all of 1.8+. Paper's current table limits Java 8 to 1.7.10–1.11. This should be a bounded legacy branch such as `compat/mc-1.8-1.11-java8`, with bytecode 8 and an audit of every JDK API and dependency.
+- **Minecraft 1.12.2+:** Paper 1.12–1.16.4 requires Java 11. This needs a separate bytecode-11 baseline, not a Java-8 branch.
+- **LTS:** Java LTS releases are useful runtime targets, but Paper does not define a universal LTS label for Minecraft compatibility. KSL can maintain its own `compat/mc-lts` track after selecting exact Paper versions and a maintenance policy.
+- **Minecraft 26.4+:** Paper's current documentation lists Java 25 for 26.1+. Paper's current API repository example uses `io.papermc.paper:paper-api:26.4.1.build.+` and a JDK 25 toolchain. This profile is ready for an isolated prototype build, but not yet advertised as supported. Kotlin and dependency upgrades must be tested together.
 
 ## Porting rules
 
