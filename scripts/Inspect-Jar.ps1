@@ -38,16 +38,16 @@ try {
     } else { $Issues.Add("plugin.yml missing") }
 
     $Required = @(
-        "ru/privateserver/ksl/api/KSLLogger.class"
-        "ru/privateserver/ksl/api/KSLLogLevel.class"
-        "ru/privateserver/ksl/api/KSLLoggerConfig.class"
-        "ru/privateserver/ksl/api/KSLLoggingPolicy.class"
+        "ru/privateserver/ksl/api/KSLLogger.class",
+        "ru/privateserver/ksl/api/KSLLogLevel.class",
+        "ru/privateserver/ksl/api/KSLLoggerConfig.class",
+        "ru/privateserver/ksl/api/KSLLoggingPolicy.class",
         "ru/privateserver/ksl/KSLValidationReportWriter.class",
         "ru/privateserver/ksl/KSLScriptValidationResult.class",
         "ru/privateserver/ksl/KSLDatabaseSession.class",
-        "ru/privateserver/ksl/database/KSLDatabaseExecutionPolicy.class"
-        "ru/privateserver/ksl/database/KSLDatabaseTransactions.class"
-        "org/postgresql/Driver.class"
+        "ru/privateserver/ksl/database/KSLDatabaseExecutionPolicy.class",
+        "ru/privateserver/ksl/database/KSLDatabaseTransactions.class",
+        "org/postgresql/Driver.class",
         "ru/privateserver/ksl/api/KSLApiProvider.class",
         "ru/privateserver/ksl/api/KSLPublicApiKt.class",
         "ru/privateserver/ksl/rt/KSLCache.class",
@@ -61,41 +61,41 @@ try {
         "ru/privateserver/ksl/api/KSLTypedApiKt.class",
         "ru/privateserver/ksl/api/KSLReloadOutcome.class",
         "ru/privateserver/ksl/api/KSLReloadApiKt.class",
-        "ru/privateserver/ksl/storage/KSLAtomicFileWriter.class"
-        "ru/privateserver/ksl/nbt/KSLNBTEngine.class"
-        "ru/privateserver/ksl/nbt/KSLNBTDocument.class"
-        "ru/privateserver/ksl/nbt/KSLNBTLimits.class"
-        "ru/privateserver/ksl/nbt/KSLNBTSnbtPolicy.class"
-        "ru/privateserver/ksl/nbt/KSLNBTFiles.class"
-        "ru/privateserver/ksl/std/csv/KslCsvOptions.class"
-        "ru/privateserver/ksl/std/csv/KslCsvRow.class"
-        "ru/privateserver/ksl/std/csv/KslCsvTable.class"
-        "ru/privateserver/ksl/std/csv/KslCsvCodec.class"
-        "ru/privateserver/ksl/std/csv/KslCsvFiles.class"
-        "ru/privateserver/ksl/std/csv/KslCsvSchema.class"
-        "ru/privateserver/ksl/std/csv/KslCsvSchemaBuilder.class"
-        "ru/privateserver/ksl/std/csv/KslCsvColumn.class"
-        "ru/privateserver/ksl/std/csv/KslCsvType.class"
-        "ru/privateserver/ksl/std/csv/KslCsvIssue.class"
-        "ru/privateserver/ksl/std/csv/KslCsvValidationResult.class"
-        "ru/privateserver/ksl/std/csv/KslCsvNormalizationResult.class"
-        "ru/privateserver/ksl/std/csv/KslCsvKt.class"
-        "ru/privateserver/ksl/kslshu/KSLTaskScheduler.class"
-        "ru/privateserver/ksl/kslshu/KSLTaskSchedulerRegistry.class"
-        "ru/privateserver/ksl/kslshu/KSLTaskScope.class"
-        "ru/privateserver/ksl/kslshu/KSLTaskSpec.class"
-        "ru/privateserver/ksl/kslshu/KSLOfficialTaskScheduler.class"
-        "ru/privateserver/ksl/automation/KSLAutomationAction.class"
-        "ru/privateserver/ksl/automation/KSLAutomationActionRegistry.class"
-        "ru/privateserver/ksl/automation/KSLAutomationContext.class"
-        "ru/privateserver/ksl/automation/KSLAutomationEngine.class"
-        "ru/privateserver/ksl/automation/KSLAutomationFormat.class"
-        "ru/privateserver/ksl/automation/KSLAutomationReloadResult.class"
-        "ru/privateserver/ksl/automation/KSLAutomationConfigParser.class"
+        "ru/privateserver/ksl/storage/KSLAtomicFileWriter.class",
+        "ru/privateserver/ksl/nbt/KSLNBTEngine.class",
+        "ru/privateserver/ksl/nbt/KSLNBTDocument.class",
+        "ru/privateserver/ksl/nbt/KSLNBTLimits.class",
+        "ru/privateserver/ksl/nbt/KSLNBTSnbtPolicy.class",
+        "ru/privateserver/ksl/nbt/KSLNBTFiles.class",
+        "ru/privateserver/ksl/std/csv/KslCsvOptions.class",
+        "ru/privateserver/ksl/std/csv/KslCsvRow.class",
+        "ru/privateserver/ksl/std/csv/KslCsvTable.class",
+        "ru/privateserver/ksl/std/csv/KslCsvCodec.class",
+        "ru/privateserver/ksl/std/csv/KslCsvFiles.class",
+        "ru/privateserver/ksl/std/csv/KslCsvSchema.class",
+        "ru/privateserver/ksl/std/csv/KslCsvSchemaBuilder.class",
+        "ru/privateserver/ksl/std/csv/KslCsvColumn.class",
+        "ru/privateserver/ksl/std/csv/KslCsvType.class",
+        "ru/privateserver/ksl/std/csv/KslCsvIssue.class",
+        "ru/privateserver/ksl/std/csv/KslCsvValidationResult.class",
+        "ru/privateserver/ksl/std/csv/KslCsvNormalizationResult.class",
+        "ru/privateserver/ksl/std/csv/KslCsvKt.class",
+        "ru/privateserver/ksl/kslshu/KSLTaskScheduler.class",
+        "ru/privateserver/ksl/kslshu/KSLTaskSchedulerRegistry.class",
+        "ru/privateserver/ksl/kslshu/KSLTaskScope.class",
+        "ru/privateserver/ksl/kslshu/KSLTaskSpec.class",
+        "ru/privateserver/ksl/kslshu/KSLOfficialTaskScheduler.class",
+        "ru/privateserver/ksl/automation/KSLAutomationAction.class",
+        "ru/privateserver/ksl/automation/KSLAutomationActionRegistry.class",
+        "ru/privateserver/ksl/automation/KSLAutomationContext.class",
+        "ru/privateserver/ksl/automation/KSLAutomationEngine.class",
+        "ru/privateserver/ksl/automation/KSLAutomationFormat.class",
+        "ru/privateserver/ksl/automation/KSLAutomationReloadResult.class",
+        "ru/privateserver/ksl/automation/KSLAutomationConfigParser.class",
         "ru/privateserver/ksl/api/KSLAddonScope.class",
         "ru/privateserver/ksl/mcp/KSLMcpServer.class",
         "ru/privateserver/ksl/mcp/KSLMcpProtocol.class",
-        "ru/privateserver/ksl/mcp/KSLMcpSecurity.class"
+        "ru/privateserver/ksl/mcp/KSLMcpSecurity.class",
     )
     foreach ($Entry in $Required) {
         if ($Archive.GetEntry($Entry)) { Write-Host "[OK] $Entry" -ForegroundColor Green }
