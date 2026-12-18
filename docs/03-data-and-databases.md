@@ -1184,3 +1184,31 @@ val saved = dbTransactionAsync {
 The row mapper must return detached values. Do not return a `ResultSet`, JDBC statement, connection, blob/clob, or row-bound stream. Database futures complete on KSL's worker threads; schedule Bukkit operations on the main thread.
 
 Remote MySQL, MariaDB and PostgreSQL connections use certificate and hostname verification by default. A non-verifying TLS mode requires the explicit `database.allow-insecure-transport: true` opt-in. Keep credentials out of version control; the password can be supplied through `KSL_DB_PASSWORD`.
+
+
+## Experimental PostemberDB development client
+
+KSL includes an experimental client for the PostemberDB development TCP protocol in `ru.privateserver.ksl.database.postember.KSLPostemberClient`. This is a prototype integration, not a production database driver.
+
+The current protocol is plain text and has no authentication or TLS. For that reason, the client resolves the configured host and rejects the connection unless **every resolved address is loopback**. Do not weaken this restriction or expose the development server to a network. Use the supported JDBC database integrations for production workloads.
+
+The client provides:
+
+- `execute(sql)` for one SQL statement per line;
+- `query(sql)` for tabular results (currently the prototype server supports `SELECT *`);
+- configurable connect/read timeouts, response byte limits and row limits;
+- one synchronized, reusable connection per client instance;
+- explicit `close()` and detached text-valued results.
+
+Example for local development only:
+
+```kotlin
+import ru.privateserver.ksl.database.postember.KSLPostemberClient
+
+KSLPostemberClient(host = "127.0.0.1", port = 7432).use { client ->
+    val result = client.query("SELECT * FROM players")
+    log("Rows: ${result.rows.size}")
+}
+```
+
+Do not send secrets or sensitive data through this protocol. SQL statements are limited to one line and 16 KiB UTF-8; response size and row count are bounded. The server must be trusted even on loopback because this protocol does not authenticate the peer.
