@@ -1472,6 +1472,11 @@ class KotlinScriptLoaderPlugin : JavaPlugin() {
     // Re-reads config.yml and everything derived from it.
     private fun refreshConfig() {
         reloadConfig()
+        databaseExecutionPolicy = KSLDatabaseExecutionPolicy.fromConfig(
+            queryTimeoutSeconds = config.getInt("database.query-timeout-seconds", 10),
+            maxQueryRows = config.getInt("database.query-max-rows", 10_000),
+            maxBatchRows = config.getInt("database.max-batch-rows", 1_000)
+        )
         localeManager.reload(config.getString("language", "ru"))
         loadConfigTextPlaceholders()
         clearTableCaches()
