@@ -1,6 +1,6 @@
 name: KSLNBTIntegration
 version: 1.2.2
 main: ru.privateserver.ksl.nbt.KSLNBTFilesPaperIntegrationPlugin
-api-version: '26.4'
+api-version: '26.4.1'
 depend: [KotlinScriptLoader]
 description: Real-Paper integration checks for KSL binary NBT file I/O
