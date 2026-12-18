@@ -1319,6 +1319,16 @@ class KotlinScriptLoaderPlugin : JavaPlugin() {
 
     fun sandboxProbe(): Pair<Boolean, String> = scriptRunner.sandboxProbe()
 
+    fun validateScripts(target: String? = null): List<KSLScriptValidationResult> {
+        val normalized = target?.replace('\\\\', '/')?.removeSuffix(".kts")?.trim('/')
+        val files = findScriptFiles().filter { normalized.isNullOrBlank() || scriptId(it).equals(normalized, ignoreCase = true) }
+        val validator = ScriptValidator(this)
+        return files.map { validator.validateDetailed(it) }
+    }
+
+    fun writeValidationReport(results: List<KSLScriptValidationResult>): File =
+        KSLValidationReportWriter.write(File(dataFolder, "reports"), results)
+
     fun validateAllScripts(): Map<String, List<String>> {
         val validator = ScriptValidator(this)
         return findScriptFiles().associate { scriptId(it) to validator.validate(it) }
