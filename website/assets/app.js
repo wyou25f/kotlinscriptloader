@@ -86,7 +86,7 @@ async function branches(){
     };
     const ordered=publicBranches.slice().sort((a,b)=>(info[a.name]?.order??99)-(info[b.name]?.order??99)||a.name.localeCompare(b.name));
     const card=b=>{
-      const fallbackName=b.name.replace(/^compat\\/mc-/,"Minecraft ").replaceAll("-"," ");
+      const fallbackName=b.name.replace("compat/mc-","Minecraft ").replaceAll("-"," ");
       const d=info[b.name]||{kind:"Compatibility",description:"Отдельная линия совместимости. Точный диапазон Minecraft и требования Java указаны в README этой ветки.",target:fallbackName,java:"Проверь README и build.gradle.kts"};
       const build=builds[b.name],artifact=build&&build.artifact,sha=b.commit?.sha||"",path=b.name.split("/").map(encodeURIComponent).join("/");
       const targetId=b.name==="main"?"build-main":b.name==="compat/mc-1.16.5-1.21"?"build-compat116":b.name==="compat/mc-1.18-plus"?"build-compat118":"";
