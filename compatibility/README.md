@@ -29,10 +29,10 @@ The class-file target and the Java version required by the Minecraft server are 
 
 ## Requested tracks under investigation
 
-- **Java 8 / Minecraft 1.8+:** Java 8 is not valid for all of 1.8+. Paper's current table limits Java 8 to 1.7.10–1.11. This should be a bounded legacy branch such as `compat/mc-1.8-1.11-java8`, with bytecode 8 and an audit of every JDK API and dependency.
+- **Java 8 / Minecraft 1.8+:** Java 8 is not valid for all of 1.8+. Paper's current table limits Java 8 to 1.7.10–1.11. This should be a bounded legacy branch such as `compat/mc-1.8-1.11-java8`, with bytecode 8 and an audit of every JDK API and dependency. KSL embeds the Kotlin compiler at runtime, so compiler runtime requirements matter too: [Kotlin 2.5.0 raises the compiler's minimum runtime JDK to 17](https://kotlinlang.org/docs/whatsnew25.html). The Java-8 branch must stay on a Kotlin compiler line that can itself run on Java 8, or split compilation/runtime responsibilities.
 - **Minecraft 1.12.2+:** Paper 1.12–1.16.4 requires Java 11. This needs a separate bytecode-11 baseline, not a Java-8 branch.
 - **LTS:** Java LTS releases are useful runtime targets, but Paper does not define a universal LTS label for Minecraft compatibility. KSL can maintain its own `compat/mc-lts` track after selecting exact Paper versions and a maintenance policy.
-- **Minecraft 26.4+:** Paper's current documentation lists Java 25 for 26.1+. Paper's current API repository example uses `io.papermc.paper:paper-api:26.4.1.build.+` and a JDK 25 toolchain. This profile is ready for an isolated prototype build, but not yet advertised as supported. Kotlin and dependency upgrades must be tested together.
+- **Minecraft 26.4+:** Paper's current documentation lists Java 25 for 26.1+. Paper's current API repository example uses `io.papermc.paper:paper-api:26.4.1.build.+` and a JDK 25 toolchain. An isolated prototype branch `compat/mc-26.4-plus-java25` has been created and its first CI build exposed API changes that are being adapted. It is not advertised as supported until the full test suite and JAR inspection pass. Kotlin and dependency upgrades must be tested together.
 
 ## Porting rules
 
