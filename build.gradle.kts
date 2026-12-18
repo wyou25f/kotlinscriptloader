@@ -3,7 +3,7 @@ import java.util.zip.ZipFile
 plugins {
     kotlin("jvm") version "2.5.0"
     id("com.gradleup.shadow") version "9.6.1"
-    id("org.jetbrains.kotlinx.kover") version "0.9.8"
+    id("org.jetbrains.kotlinx.kover") version "0.9.11"
 }
 
 group = "ru.privateserver"
@@ -292,6 +292,12 @@ tasks.register("diagnoseBuild") {
 // A deliberately conservative baseline: the threshold is enforced, not merely reported.
 // Raise this value as the test suite grows; do not count generated or external code as coverage.
 kover {
+    currentProject {
+        instrumentation {
+            // Kotlin 2.5.0's PSI token scan must see the original KtNodeTypes fields.
+            excludedClasses.add("org.jetbrains.kotlin.KtNodeTypes")
+        }
+    }
     reports {
         verify {
             rule("Minimum project line coverage") {
