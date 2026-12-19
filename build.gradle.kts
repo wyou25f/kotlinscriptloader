@@ -7,7 +7,7 @@ plugins {
 }
 
 group = "ru.privateserver"
-version = "1.2.1"
+version = "1.2.2"
 
 repositories {
     mavenCentral()
@@ -64,7 +64,7 @@ dependencies {
         if (fatJar) implementation(coordinates) else compileOnly(coordinates)
     }
 
-    implementation("com.zaxxer:HikariCP:5.1.0")
+    implementation("com.zaxxer:HikariCP:4.0.3")
     implementation("org.xerial:sqlite-jdbc:3.46.1.3")
     implementation("org.tomlj:tomlj:1.1.1")
     implementation("org.mariadb.jdbc:mariadb-java-client:3.4.1")
@@ -96,11 +96,12 @@ kotlin {
 }
 
 tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
-    compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_16)
+    compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_1_8)
+    compilerOptions.freeCompilerArgs.add("-Xjdk-release=8")
 }
 
 tasks.withType<org.gradle.api.tasks.compile.JavaCompile>().configureEach {
-    options.release.set(16)
+    options.release.set(8)
 }
 
 // Resolve optional integration APIs against the modern CI JDK while keeping the
