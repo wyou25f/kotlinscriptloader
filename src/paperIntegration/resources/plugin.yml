@@ -1,0 +1,4 @@
+name: KSLCompatIntegration
+version: 1.0
+main: ru.privateserver.ksl.compat.LegacyPaperIntegrationPlugin
+softdepend: [KotlinScriptLoader]
