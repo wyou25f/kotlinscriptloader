@@ -28,7 +28,8 @@ data class KSLJsonLimits(
     val maxDepth: Int = 64,
     val maxNodes: Int = 100_000,
     val maxCollectionItems: Int = 25_000,
-    val maxStringLength: Int = 1_048_576
+    val maxStringLength: Int = 1_048_576,
+    val maxInputLength: Int = 4_194_304
 ) {
     init {
         require(maxDepth in 1..256) { "maxDepth must be between 1 and 256" }
@@ -39,6 +40,7 @@ data class KSLJsonLimits(
         require(maxStringLength in 1..16_777_216) {
             "maxStringLength must be between 1 and 16777216"
         }
+        require(maxInputLength in 1..67_108_864) { "maxInputLength must be between 1 and 67108864" }
     }
 
     companion object {
@@ -264,16 +266,23 @@ private val compatibleJsonCodec = Json {
 }
 
 /** Parses strict RFC 8259 JSON and wraps syntax errors with a concise script-friendly message. */
-fun parseJson(source: String): JsonElement = parseWithCodec(source, strictJsonCodec)
+fun parseJson(source: String): JsonElement = parseJson(source, KSLJsonLimits.DEFAULT)
+
+fun parseJson(source: String, limits: KSLJsonLimits): JsonElement =
+    parseWithCodec(source, strictJsonCodec, limits)
 
 /**
  * Parses JSON plus common configuration-file extensions: // and /* */ comments,
  * and trailing commas. Serialization remains standard JSON and omits comments.
  */
-fun parseJsonCompatible(source: String): JsonElement = parseWithCodec(source, compatibleJsonCodec)
+fun parseJsonCompatible(source: String): JsonElement = parseJsonCompatible(source, KSLJsonLimits.DEFAULT)
 
-private fun parseWithCodec(source: String, codec: Json): JsonElement {
+fun parseJsonCompatible(source: String, limits: KSLJsonLimits): JsonElement =
+    parseWithCodec(source, compatibleJsonCodec, limits)
+
+private fun parseWithCodec(source: String, codec: Json, limits: KSLJsonLimits): JsonElement {
     require(source.isNotBlank()) { "JSON source must not be blank" }
+    require(source.length <= limits.maxInputLength) { "JSON input exceeds maximum length ${limits.maxInputLength}" }
     return try {
         codec.parseToJsonElement(source.removePrefix("\uFEFF"))
     } catch (ex: Exception) {

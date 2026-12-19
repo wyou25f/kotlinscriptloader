@@ -4,6 +4,8 @@ run-name: "KSL compatibility matrix · ${{ github.sha }}"
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   schedule:
     - cron: '17 4 * * 1'
   workflow_dispatch:

@@ -235,8 +235,17 @@ object KSLSecurity {
         val iterations = parts[1].toIntOrNull() ?: return true
         if (iterations !in MIN_ITERATIONS..MAX_ITERATIONS) return true
         val salt = decodeBase64(parts[2]) ?: return true
-        val hash = decodeBase64(parts[3]) ?: return true
-        return salt.size !in 16..64 || hash.size != HASH_BYTES || iterations < targetIterations
+        val hash = decodeBase64(parts[3]) ?: run {
+            salt.fill(0)
+            return true
+        }
+        return try {
+            salt.size !in 16..64 || hash.size != HASH_BYTES || iterations < targetIterations
+        } finally {
+            // Rehash checks only need metadata; decoded credential material must not linger.
+            salt.fill(0)
+            hash.fill(0)
+        }
     }
 
 
