@@ -204,6 +204,40 @@ class KSLPostemberClientTest {
     }
 
     @Test
+    fun `client rejects a response line truncated by connection close`() {
+        ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { server ->
+            val serverFailure = AtomicReference<Throwable?>()
+            val thread = Thread {
+                try {
+                    server.accept().use { socket ->
+                        val reader = BufferedReader(InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8))
+                        val output = socket.getOutputStream()
+                        output.write("PostemberDB/0.1 ready\\n".toByteArray(StandardCharsets.UTF_8))
+                        output.flush()
+                        assertEquals("INSERT INTO users VALUES (1, 'Ada')", reader.readLine())
+                        // A valid-looking success payload without its line terminator is incomplete.
+                        output.write("OK 1 row inserted".toByteArray(StandardCharsets.UTF_8))
+                        output.flush()
+                    }
+                } catch (error: Throwable) {
+                    serverFailure.set(error)
+                }
+            }
+            thread.start()
+
+            KSLPostemberClient(port = server.localPort).use { client ->
+                assertThrows(java.io.EOFException::class.java) {
+                    client.execute("INSERT INTO users VALUES (1, 'Ada')")
+                }
+            }
+
+            thread.join(3_000)
+            assertFalse(thread.isAlive, "fake PostemberDB server did not finish")
+            serverFailure.get()?.let { throw AssertionError("fake server failed", it) }
+        }
+    }
+
+    @Test
     fun `client rejects malformed and overflowing row counts`() {
         val malformedResponses = listOf(
             "OK -1 row(s)",
