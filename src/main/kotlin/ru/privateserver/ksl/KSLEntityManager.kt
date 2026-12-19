@@ -2,7 +2,6 @@ package ru.privateserver.ksl
 
 import org.bukkit.scheduler.BukkitTask
 import org.bukkit.Bukkit
-import org.bukkit.NamespacedKey
 import org.bukkit.entity.LivingEntity
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
@@ -17,9 +16,69 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent
 import org.bukkit.event.entity.EntityDamageEvent
 import org.bukkit.event.entity.EntityDeathEvent
 import org.bukkit.inventory.ItemStack
-import org.bukkit.persistence.PersistentDataType
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+
+/**
+ * PersistentDataContainer is absent on legacy Bukkit. Resolve it reflectively so
+ * the entity manager itself remains loadable on pre-1.14 servers.
+ */
+private class KSLPersistentEntityData private constructor(
+    private val containerMethod: java.lang.reflect.Method,
+    private val setMethod: java.lang.reflect.Method,
+    private val getMethod: java.lang.reflect.Method,
+    private val hasMethod: java.lang.reflect.Method,
+    private val ownerKey: Any,
+    private val ephemeralKey: Any,
+    private val stringType: Any,
+    private val byteType: Any
+) {
+    private fun container(entity: Entity): Any? =
+        runCatching { containerMethod.invoke(entity) }.getOrNull()
+
+    fun write(entity: Entity, owner: String, ephemeral: Boolean) {
+        val container = container(entity) ?: return
+        setMethod.invoke(container, ownerKey, stringType, owner)
+        if (ephemeral) setMethod.invoke(container, ephemeralKey, byteType, 1.toByte())
+    }
+
+    fun owner(entity: Entity): String? {
+        val container = container(entity) ?: return null
+        return runCatching { getMethod.invoke(container, ownerKey, stringType) as? String }.getOrNull()
+    }
+
+    fun isEphemeral(entity: Entity): Boolean {
+        val container = container(entity) ?: return false
+        return runCatching { hasMethod.invoke(container, ephemeralKey, byteType) as? Boolean == true }.getOrDefault(false)
+    }
+
+    companion object {
+        fun create(plugin: KotlinScriptLoaderPlugin): KSLPersistentEntityData? = runCatching {
+            val loader = Bukkit::class.java.classLoader
+            val keyClass = Class.forName("org.bukkit.NamespacedKey", false, loader)
+            val typeClass = Class.forName("org.bukkit.persistence.PersistentDataType", false, loader)
+            val containerClass = Class.forName("org.bukkit.persistence.PersistentDataContainer", false, loader)
+            val constructor = keyClass.constructors.first { parameters ->
+                val types = parameters.parameterTypes
+                types.size == 2 && types[0].isInstance(plugin) && types[1] == String::class.java
+            }
+            val ownerKey = constructor.newInstance(plugin, "ksl_owner")
+            val ephemeralKey = constructor.newInstance(plugin, "ksl_ephemeral")
+            val stringType = typeClass.getField("STRING").get(null)
+            val byteType = typeClass.getField("BYTE").get(null)
+            KSLPersistentEntityData(
+                Entity::class.java.getMethod("getPersistentDataContainer"),
+                containerClass.getMethod("set", keyClass, typeClass, Any::class.java),
+                containerClass.getMethod("get", keyClass, typeClass),
+                containerClass.getMethod("has", keyClass, typeClass),
+                ownerKey,
+                ephemeralKey,
+                stringType,
+                byteType
+            )
+        }.getOrNull()
+    }
+}
 
 class KSLEntityManager(private val plugin: KotlinScriptLoaderPlugin) : Listener {
 
@@ -29,8 +88,8 @@ class KSLEntityManager(private val plugin: KotlinScriptLoaderPlugin) : Listener 
 
     private class DropSpec(val scriptName: String, val items: List<ItemStack>, val exp: Int?, val keepDefault: Boolean)
 
-    private val ownerKey = NamespacedKey(plugin, "ksl_owner")
-    private val ephemeralKey = NamespacedKey(plugin, "ksl_ephemeral")
+    private val persistentData = KSLPersistentEntityData.create(plugin)
+    private val ownerByEntity = ConcurrentHashMap<UUID, String>()
 
     private val entitiesByScript = ConcurrentHashMap<String, MutableSet<UUID>>()
     private val removeOnReload = ConcurrentHashMap<UUID, Boolean>()
@@ -45,6 +104,9 @@ class KSLEntityManager(private val plugin: KotlinScriptLoaderPlugin) : Listener 
     fun register() {
         Bukkit.getPluginManager().registerEvents(this, plugin)
         registerEntityRemovalEvent()
+        if (persistentData == null) {
+            plugin.logger.warning("Persistent entity metadata is unavailable on this Bukkit version; ownership will be tracked in memory only.")
+        }
         // Chunks already loaded before this plugin's onEnable do not emit ChunkLoadEvent again.
         // Scan them one tick later so orphan cleanup also covers entities restored at server startup.
         Bukkit.getScheduler().runTask(plugin, Runnable {
@@ -100,12 +162,12 @@ class KSLEntityManager(private val plugin: KotlinScriptLoaderPlugin) : Listener 
         tickTasks.values.flatMap { tasks -> tasks.map { it.scriptName } }
 
     fun trackSpawn(scriptName: String, entity: LivingEntity, removeEntityOnReload: Boolean) {
-        val pdc = entity.persistentDataContainer
-        pdc.set(ownerKey, PersistentDataType.STRING, scriptName)
-        // Survives restarts, unlike the in-memory index; lets onEntitiesLoad spot husks left behind.
-        if (removeEntityOnReload) pdc.set(ephemeralKey, PersistentDataType.BYTE, 1.toByte())
-        entitiesByScript.computeIfAbsent(scriptName) { ConcurrentHashMap.newKeySet() }.add(entity.uniqueId)
-        removeOnReload[entity.uniqueId] = removeEntityOnReload
+        val uuid = entity.uniqueId
+        ownerByEntity[uuid] = scriptName
+        // Newer Bukkit servers persist ownership across restarts; legacy servers use the in-memory index.
+        persistentData?.write(entity, scriptName, removeEntityOnReload)
+        entitiesByScript.computeIfAbsent(scriptName) { ConcurrentHashMap.newKeySet() }.add(uuid)
+        removeOnReload[uuid] = removeEntityOnReload
     }
 
     // Used when spawning fails half-way: the entity is being removed, so nothing should reference it.
@@ -116,6 +178,7 @@ class KSLEntityManager(private val plugin: KotlinScriptLoaderPlugin) : Listener 
             if (ids.isEmpty()) null else ids
         }
         removeOnReload.remove(uuid)
+        ownerByEntity.remove(uuid)
         dropHooks(uuid)
     }
 
@@ -143,6 +206,7 @@ class KSLEntityManager(private val plugin: KotlinScriptLoaderPlugin) : Listener 
             entry.value.remove(uuid)
             entry.value.isEmpty()
         }
+        ownerByEntity.remove(uuid)
     }
 
     fun trackTickTask(scriptName: String, entityId: UUID, task: BukkitTask) {
@@ -180,7 +244,7 @@ class KSLEntityManager(private val plugin: KotlinScriptLoaderPlugin) : Listener 
     }
 
     fun ownerOf(entity: LivingEntity): String? =
-        entity.persistentDataContainer.get(ownerKey, PersistentDataType.STRING)
+        persistentData?.owner(entity) ?: ownerByEntity[entity.uniqueId]
 
     private inline fun runHook(scriptName: String, where: String, block: () -> Unit) {
         try {
@@ -277,10 +341,10 @@ class KSLEntityManager(private val plugin: KotlinScriptLoaderPlugin) : Listener 
     // have lost their callbacks, so remove them once they're safely in the world.
     private fun removeOrphanedEntities(entities: Iterable<Entity>) {
         if (!plugin.isEnabled) return
+        val persistentData = persistentData ?: return
         val orphans = entities.filterIsInstance<LivingEntity>().filter { entity ->
-            val pdc = entity.persistentDataContainer
-            val owner = pdc.get(ownerKey, PersistentDataType.STRING) ?: return@filter false
-            pdc.has(ephemeralKey, PersistentDataType.BYTE) &&
+            val owner = persistentData.owner(entity) ?: return@filter false
+            persistentData.isEphemeral(entity) &&
                 entitiesByScript[owner]?.contains(entity.uniqueId) != true
         }
         if (orphans.isEmpty()) return
