@@ -114,7 +114,7 @@ internal class KSLLocalLibraryManager(private val plugin: KotlinScriptLoaderPlug
 
         if (exitCode != org.jetbrains.kotlin.cli.common.ExitCode.OK) {
             output.deleteRecursively()
-            val detail = messages.toString(Charsets.UTF_8).trim()
+            val detail = String(messages.toByteArray(), Charsets.UTF_8).trim()
             return "Локальные библиотеки не скомпилированы; используется предыдущая версия. ${detail.ifBlank { "Код компилятора: $exitCode" }}"
         }
 
