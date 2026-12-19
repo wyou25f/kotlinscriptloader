@@ -58,10 +58,10 @@ if ($ProjectVersion -ne "1.2.1") {
     Stop-Build "This release line must remain 1.2.1; found $ProjectVersion in build.gradle.kts."
 }
 
-$ExpectedJvmTarget = "16"
+$ExpectedJvmTarget = "11"
 if ($GradleBuild -notmatch "JvmTarget\.JVM_$ExpectedJvmTarget" -or
     $GradleBuild -notmatch "options\.release\.set\($ExpectedJvmTarget\)") {
-    Stop-Build "This compatibility branch must emit JVM $ExpectedJvmTarget bytecode. Check Kotlin jvmTarget and Java release in build.gradle.kts."
+    Stop-Build "This Java 11 compatibility branch must emit JVM $ExpectedJvmTarget bytecode. Check Kotlin jvmTarget and Java release in build.gradle.kts."
 }
 
 
@@ -74,7 +74,8 @@ $GradleTasks = switch ($Task) {
     "Package" { @("check", "assemble", "koverVerify", "koverHtmlReport", "koverXmlReport", "componentTestAudit", "verifyShadowJar") }
     "Clean"   { @("clean") }
     "Ide"     {
-        $Jar = Join-Path $Root "build/libs/KotlinScriptLoader-$ProjectVersion.jar"
+        $JarClassifier = if ($GradleBuild -match 'getOrElse\(true\)') { "-fat" } else { "" }
+        $Jar = Join-Path $Root "build/libs/KotlinScriptLoader-$ProjectVersion$JarClassifier.jar"
         if (-not (Test-Path $Jar -PathType Leaf)) {
             Stop-Build "IDE verification requires the built JAR: $Jar. Run .\build.ps1 Build first."
         }
@@ -86,7 +87,7 @@ $GradleTasks = switch ($Task) {
 Write-Host ""
 Write-Host "  K O T L I N S C R I P T L O A D E R" -ForegroundColor Cyan
 Write-Host "  Compatibility build controller" -ForegroundColor DarkCyan
-Write-Host "  Track: Minecraft 1.16.5–1.21 (JVM 16 bytecode)" -ForegroundColor Gray
+Write-Host "  Track: Minecraft 1.12.2–1.16.4 (JVM 11 bytecode)" -ForegroundColor Gray
 Write-Host "  Version: $ProjectVersion · Build JDK 21 · Target JVM $ExpectedJvmTarget" -ForegroundColor Gray
 Write-Host "  Task: $Task" -ForegroundColor White
 Write-Host ""
@@ -108,7 +109,8 @@ if ($BuildExitCode -ne 0) {
 }
 
 if ($Task -in @("Build", "Verify", "Quality", "Package", "Release")) {
-    $ExpectedJar = Join-Path $Root "build/libs/KotlinScriptLoader-$ProjectVersion.jar"
+    $JarClassifier = if ($GradleBuild -match 'getOrElse\(true\)') { "-fat" } else { "" }
+    $ExpectedJar = Join-Path $Root "build/libs/KotlinScriptLoader-$ProjectVersion$JarClassifier.jar"
     if (-not (Test-Path $ExpectedJar -PathType Leaf)) {
         Stop-Build "Gradle succeeded but the expected plugin JAR is missing: $ExpectedJar"
     }
