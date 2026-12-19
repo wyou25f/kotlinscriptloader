@@ -4,6 +4,8 @@ run-name: "KSL Compatibility Build · Minecraft 26.4+ · ${{ github.sha }}"
 on:
   push:
     branches: ['compat/mc-26.4-plus-java25']
+  schedule:
+    - cron: '17 4 * * 1'
   pull_request:
     branches: ['compat/mc-26.4-plus-java25']
   workflow_dispatch:
@@ -124,6 +126,10 @@ jobs:
       - name: Inspect compatibility JAR contents
         shell: bash
         run: bash ./scripts/inspect-jar.sh
+
+      - name: Remove temporary fat JAR used by live-server tests
+        shell: bash
+        run: rm -f build/libs/*-fat.jar
 
       - name: Upload compatibility JAR and test reports
         if: always()
