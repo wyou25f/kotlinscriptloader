@@ -9,7 +9,7 @@ class KSLAddonClassLoaderTest {
     @Test
     fun `loads addon classes after checking the parent first`() {
         val addonLoader = javaClass.classLoader
-        val loader = KSLAddonClassLoader(ClassLoader.getPlatformClassLoader(), listOf(addonLoader))
+        val loader = KSLAddonClassLoader(ClassLoader.getSystemClassLoader().parent, listOf(addonLoader))
 
         assertSame(javaClass, loader.loadClass(javaClass.name))
     }
