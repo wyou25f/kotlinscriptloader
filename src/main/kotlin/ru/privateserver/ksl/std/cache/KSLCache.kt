@@ -22,6 +22,7 @@ class KSLCache<K : Any, V : Any> @JvmOverloads constructor(
     private val ttlNanos: Long
     private val entries = object : LinkedHashMap<K, Entry<V>>(16, 0.75f, true) {}
     private val expirations = PriorityQueue<Expiry<K>>(compareBy { it.generation })
+    private val generations = HashMap<K, Long>()
     private var generation = 0L
     private val hitCounter = AtomicLong()
     private val missCounter = AtomicLong()
@@ -53,6 +54,7 @@ class KSLCache<K : Any, V : Any> @JvmOverloads constructor(
         val nextGeneration = ++generation
         val entry = Entry(value, expirationFromNow(), nextGeneration)
         entries[key] = entry
+        generations[key] = nextGeneration
         if (ttlNanos > 0L) {
             expirations.add(Expiry(key, nextGeneration))
             compactExpiryQueueIfNeeded()
@@ -60,8 +62,9 @@ class KSLCache<K : Any, V : Any> @JvmOverloads constructor(
         while (entries.size > maxEntries) {
             val eldest = entries.entries.iterator()
             if (!eldest.hasNext()) break
-            eldest.next()
+            val removed = eldest.next()
             eldest.remove()
+            generations.remove(removed.key)
             evictionCounter.incrementAndGet()
         }
         return previous?.value
@@ -70,6 +73,7 @@ class KSLCache<K : Any, V : Any> @JvmOverloads constructor(
     @Synchronized
     fun remove(key: K): V? {
         purgeExpired()
+        generations.remove(key)
         return entries.remove(key)?.value
     }
 
@@ -77,6 +81,7 @@ class KSLCache<K : Any, V : Any> @JvmOverloads constructor(
     fun clear() {
         entries.clear()
         expirations.clear()
+        generations.clear()
     }
 
     @Synchronized
@@ -101,14 +106,15 @@ class KSLCache<K : Any, V : Any> @JvmOverloads constructor(
         if (ttlNanos == 0L) return
         while (true) {
             val next = expirations.peek() ?: return
-            val current = entries[next.key]
-            if (current == null || current.generation != next.generation) {
+            val currentGeneration = generations[next.key]
+            if (currentGeneration == null || currentGeneration != next.generation) {
                 expirations.poll()
                 continue
             }
             if (!isExpired(current)) return
             expirations.poll()
             entries.remove(next.key)
+            generations.remove(next.key)
         }
     }
 
