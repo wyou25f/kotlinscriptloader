@@ -36,7 +36,7 @@ object KSLRuntimeMonitor {
             heapCommittedBytes = heap.committed.toLong().coerceAtLeast(0L),
             heapMaxBytes = heap.max.toLong(),
             nonHeapUsedBytes = nonHeap.used.toLong().coerceAtLeast(0L),
-            processors = os.availableProcessors().coerceAtLeast(1),
+            processors = os.availableProcessors.coerceAtLeast(1),
             processCpuLoad = readCpuMetric(os, "getProcessCpuLoad"),
             systemCpuLoad = readCpuMetric(os, "getSystemCpuLoad"),
             systemLoadAverage = os.systemLoadAverage,
