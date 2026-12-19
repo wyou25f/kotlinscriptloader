@@ -39,9 +39,9 @@ jobs:
         shell: bash
         run: bash ./gradlew --no-daemon clean test verifyShadowJar
 
-      - name: Build real-Paper NBT integration test plugin
+      - name: Build fat KSL JAR and real-Paper NBT integration test plugin
         shell: bash
-        run: bash ./gradlew --no-daemon paperIntegrationPluginJar
+        run: bash ./gradlew --no-daemon -PfatJar=true verifyShadowJar paperIntegrationPluginJar
 
       - name: Run binary NBT integration tests on Paper 26.4.1
         shell: bash
