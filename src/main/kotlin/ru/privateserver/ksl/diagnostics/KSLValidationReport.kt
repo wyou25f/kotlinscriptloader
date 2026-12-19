@@ -63,10 +63,9 @@ internal object KSLValidationReportWriter {
         val output = if (report.length <= limit) report else
             report.take(limit) + "\n\n[REPORT TRUNCATED: output exceeded $limit characters]\n"
         val file = File(directory, "validation-${timestamp.format(Instant.now())}-${System.nanoTime()}.txt")
-        Files.writeString(
+        Files.write(
             file.toPath(),
-            output,
-            StandardCharsets.UTF_8,
+            output.toByteArray(StandardCharsets.UTF_8),
             StandardOpenOption.CREATE_NEW,
             StandardOpenOption.WRITE
         )
