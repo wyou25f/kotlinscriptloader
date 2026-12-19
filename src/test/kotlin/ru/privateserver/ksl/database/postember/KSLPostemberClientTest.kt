@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.BufferedReader
 import java.io.InputStreamReader
+import java.io.OutputStreamWriter
 import java.io.PrintWriter
 import java.net.InetAddress
 import java.net.ServerSocket
@@ -25,7 +26,7 @@ class KSLPostemberClientTest {
                 try {
                     server.accept().use { socket ->
                         val reader = BufferedReader(InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8))
-                        val writer = PrintWriter(socket.getOutputStream(), true, StandardCharsets.UTF_8)
+                        val writer = PrintWriter(OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8), true
                         writer.println("PostemberDB/0.1 ready; send one SQL statement per line")
                         val sql = reader.readLine()
                         receivedSql.set(sql)
