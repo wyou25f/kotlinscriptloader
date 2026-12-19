@@ -133,7 +133,7 @@ object KSLCompatibilityTarget {
     const val MINIMUM_MINECRAFT_VERSION: String = "1.8.8"
     const val MAXIMUM_MINECRAFT_VERSION: String = "1.11.2"
     const val MINIMUM_JAVA_VERSION: Int = 8
-    const val COMPILE_API_BASELINE: String = "Paper 1.8.8"
+    const val COMPILE_API_BASELINE: String = "Paper 1.16.5 compile API; runtime minimum 1.8.8"
 
     /** Returns a startup failure message, or null when this server meets the branch baseline. */
     fun runtimeFailure(version: KSLMinecraftVersion?, javaFeature: Int): String? {
