@@ -68,7 +68,7 @@ jobs:
 
       - name: Build legacy Paper smoke-test plugin
         shell: bash
-        run: ./gradlew --no-daemon paperIntegrationPluginJar
+        run: bash ./gradlew --no-daemon paperIntegrationPluginJar
 
       - name: Run real Paper 1.12.2 runtime smoke test
         shell: bash
