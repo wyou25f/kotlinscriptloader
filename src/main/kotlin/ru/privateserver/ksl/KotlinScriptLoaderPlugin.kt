@@ -33,6 +33,12 @@ import ru.privateserver.ksl.compat.KSLServerCompatibility
 internal fun isTaskOwnedBy(scriptName: String, taskId: Int, tasksByScript: Map<String, Set<Int>>): Boolean =
     tasksByScript[scriptName]?.contains(taskId) == true
 
+private fun currentJavaFeature(): Int {
+    val version = System.getProperty("java.specification.version") ?: return 8
+    val normalized = if (version.startsWith("1.")) version.substring(2) else version
+    return normalized.substringBefore('.').toIntOrNull() ?: 8
+}
+
 class KotlinScriptLoaderPlugin : JavaPlugin() {
 
     @Volatile
@@ -548,7 +554,7 @@ class KotlinScriptLoaderPlugin : JavaPlugin() {
 
         val runtimeFailure = KSLCompatibilityTarget.runtimeFailure(
             KSLServerCompatibility.currentMinecraftVersion(),
-            Runtime.version().feature()
+            currentJavaFeature()
         )
         if (runtimeFailure != null) {
             logger.severe("[KSL Compatibility] $runtimeFailure")
