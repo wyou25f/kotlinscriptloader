@@ -26,7 +26,7 @@ class KSLPostemberClientTest {
                 try {
                     server.accept().use { socket ->
                         val reader = BufferedReader(InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8))
-                        val writer = PrintWriter(OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8), true
+                        val writer = PrintWriter(OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8), true)
                         writer.println("PostemberDB/0.1 ready; send one SQL statement per line")
                         val sql = reader.readLine()
                         receivedSql.set(sql)
