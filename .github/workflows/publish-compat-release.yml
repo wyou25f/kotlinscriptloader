@@ -1,11 +1,11 @@
-name: Publish KSL 1.2.1 compatibility release asset
-run-name: "Publish KSL 1.2.1 · Minecraft 1.12.2–1.16.4 · Java 11"
+name: Publish KSL 1.2.2 compatibility release asset
+run-name: "Publish KSL 1.2.2 · Minecraft 1.12.2–1.16.4 · Java 11"
 
 on:
   workflow_dispatch:
     inputs:
       confirm_publish:
-        description: "Explicitly approve attaching this compatibility JAR to release 1.2.1"
+        description: "Explicitly approve attaching this compatibility JAR to release 1.2.2"
         required: true
         type: boolean
         default: false
@@ -14,7 +14,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: ksl-1.2.1-release-mc-1.12.2-1.16.4-java11
+  group: ksl-1.2.2-release-mc-1.12.2-1.16.4-java11
   cancel-in-progress: false
 
 jobs:
@@ -43,20 +43,20 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          source_jar="build/libs/KotlinScriptLoader-1.2.1.jar"
-          release_jar="build/libs/KotlinScriptLoader-1.2.1-mc-1.12.2-1.16.4-java11.jar"
+          source_jar="build/libs/KotlinScriptLoader-1.2.2.jar"
+          release_jar="build/libs/KotlinScriptLoader-1.2.2-mc-1.12.2-1.16.4-java11.jar"
           test -s "$source_jar"
           cp "$source_jar" "$release_jar"
           cd build/libs
           sha256sum "$(basename "$release_jar")" > "$(basename "$release_jar").sha256"
           test -s "$(basename "$release_jar").sha256"
-      - name: Attach compatibility JAR to release 1.2.1
+      - name: Attach compatibility JAR to release 1.2.2
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: 1.2.1
+          tag_name: 1.2.2
           files: |
-            build/libs/KotlinScriptLoader-1.2.1-mc-1.12.2-1.16.4-java11.jar
-            build/libs/KotlinScriptLoader-1.2.1-mc-1.12.2-1.16.4-java11.jar.sha256
+            build/libs/KotlinScriptLoader-1.2.2-mc-1.12.2-1.16.4-java11.jar
+            build/libs/KotlinScriptLoader-1.2.2-mc-1.12.2-1.16.4-java11.jar.sha256
           overwrite_files: true
           fail_on_unmatched_files: true
           draft: false
