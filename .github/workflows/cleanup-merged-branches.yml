@@ -1,0 +1,47 @@
+name: One-time cleanup of merged feature branches
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/cleanup-merged-branches.yml
+
+permissions:
+  contents: write
+
+jobs:
+  cleanup:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete only branches whose pull requests are merged
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS='|' read -r pr branch; do
+            [[ -n "$pr" && -n "$branch" ]] || continue
+            head_ref="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$pr" --jq '.head.ref')"
+            merged_at="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$pr" --jq '.merged_at')"
+            if [[ "$head_ref" != "$branch" || -z "$merged_at" || "$merged_at" == "null" ]]; then
+              echo "::error::Refusing to delete $branch: PR #$pr is not merged from that exact branch."
+              exit 1
+            fi
+            ref_path="repos/$GITHUB_REPOSITORY/git/refs/heads/$branch"
+            if gh api "$ref_path" >/dev/null 2>&1; then
+              gh api --method DELETE "$ref_path"
+              echo "::notice::Deleted merged branch $branch (PR #$pr)."
+            else
+              echo "::notice::Branch $branch is already absent."
+            fi
+          done <<'BRANCHES'
+          42|feature/platform-compat-foundation
+          43|feature/java-runtime-compat
+          44|fix/pages-api-retries
+          45|feature/compatibility-track-matrix
+          46|feature/pages-compatibility-refresh
+          47|port/main-stdlib-2026-12-mc116
+          48|port/main-stdlib-2026-12-mc118
+          49|feature/1.2.2-hardening-std-lts
+          BRANCHES
