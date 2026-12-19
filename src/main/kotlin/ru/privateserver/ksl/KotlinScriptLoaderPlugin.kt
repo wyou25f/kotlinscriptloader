@@ -1755,6 +1755,7 @@ class KotlinScriptLoaderPlugin : JavaPlugin() {
         readSecurityConfig()
         initRuntimeWorkers()
         initCompileThreads()
+        discord?.shutdown()
         discord = KSLDiscordHook(this).takeIf { it.channels().isNotEmpty() }
         generateAutocompleteStub()
     }
