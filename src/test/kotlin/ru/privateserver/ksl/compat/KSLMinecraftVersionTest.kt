@@ -46,7 +46,7 @@ class KSLMinecraftVersionTest {
         assertEquals("1.8.8", KSLCompatibilityTarget.MINIMUM_MINECRAFT_VERSION)
         assertEquals("1.11.2", KSLCompatibilityTarget.MAXIMUM_MINECRAFT_VERSION)
         assertEquals(8, KSLCompatibilityTarget.MINIMUM_JAVA_VERSION)
-        assertEquals("Paper 1.8.8", KSLCompatibilityTarget.COMPILE_API_BASELINE)
+        assertEquals("Paper 1.16.5 compile API; runtime minimum 1.8.8", KSLCompatibilityTarget.COMPILE_API_BASELINE)
     }
 
     @Test
