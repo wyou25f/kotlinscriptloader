@@ -27,31 +27,37 @@ jobs:
             artifact_id: mc-lts
             label: Paper 1.21 LTS
             java: '21'
+            target_major: 65
             build_family: modern
           - branch: compat/mc-1.16.5-1.21
             artifact_id: mc-1.16.5-1.21
             label: Minecraft 1.16.5–1.21
             java: '21'
+            target_major: 60
             build_family: modern
           - branch: compat/mc-1.18-plus
             artifact_id: mc-1.18-plus
             label: Minecraft 1.18+
             java: '21'
+            target_major: 61
             build_family: modern
           - branch: compat/mc-26.4-plus-java25
             artifact_id: mc-26.4-plus-java25
             label: Minecraft 26.4+ · Java 25
             java: '25'
+            target_major: 69
             build_family: java25
           - branch: compat/mc-1.12.2-1.16.4-java11
             artifact_id: mc-1.12.2-1.16.4-java11
             label: Minecraft 1.12.2–1.16.4 · Java 11
             java: '21'
+            target_major: 55
             build_family: legacy
           - branch: compat/mc-1.8-1.11-java8
             artifact_id: mc-1.8-1.11-java8
             label: Minecraft 1.8–1.11 · Java 8
             java: '21'
+            target_major: 52
             build_family: legacy
 
     steps:
@@ -140,6 +146,42 @@ jobs:
         if: matrix.build_family == 'java25'
         shell: bash
         run: bash ./scripts/inspect-jar.sh
+
+      - name: Verify emitted JVM bytecode against target
+        shell: bash
+        env:
+          TARGET_CLASS_MAJOR: ${{ matrix.target_major }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import glob
+          import os
+          import zipfile
+          from collections import Counter
+
+          expected = int(os.environ["TARGET_CLASS_MAJOR"])
+          jars = [p for p in glob.glob("build/libs/*.jar") if not any(x in p for x in ("-sources", "-javadoc"))]
+          if not jars:
+              raise SystemExit("No distributable JAR found for bytecode verification")
+
+          for path in jars:
+              versions = Counter()
+              with zipfile.ZipFile(path) as archive:
+                  for entry in archive.infolist():
+                      if not entry.filename.endswith(".class"):
+                          continue
+                      with archive.open(entry) as stream:
+                          header = stream.read(8)
+                      if len(header) != 8 or header[:4] != b"\\xCA\\xFE\\xBA\\xBE":
+                          raise SystemExit(f"Invalid class-file header: {path}:{entry.filename}")
+                      versions[int.from_bytes(header[6:8], "big")] += 1
+              if not versions:
+                  raise SystemExit(f"No class files found in {path}")
+              actual = max(versions)
+              print(f"{path}: max class major {actual}; target ceiling {expected}; classes {sum(versions.values())}")
+              if actual > expected:
+                  raise SystemExit(f"{path} contains class major {actual}, exceeding target {expected}")
+          PY
 
       - name: Upload compatibility diagnostics and JAR
         if: always()
