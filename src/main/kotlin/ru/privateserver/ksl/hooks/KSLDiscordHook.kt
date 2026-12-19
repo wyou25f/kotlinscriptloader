@@ -24,9 +24,11 @@ private const val DISCORD_NO_MENTIONS = ",\"allowed_mentions\":{\"parse\":[]}"
 internal fun isDiscordWebhookUrl(value: String): Boolean = try {
     val uri = URI(value)
     val host = uri.host?.lowercase(Locale.ROOT)
-    val path = uri.path ?: return false
-    val rawPath = uri.rawPath ?: return false
+    val path = uri.path
+    val rawPath = uri.rawPath
     uri.scheme.equals("https", ignoreCase = true) &&
+        path != null &&
+        rawPath != null &&
         (host == "discord.com" || host == "discordapp.com") &&
         (uri.port == -1 || uri.port == 443) &&
         uri.userInfo == null &&
