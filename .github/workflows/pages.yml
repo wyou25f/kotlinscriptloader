@@ -240,9 +240,12 @@ jobs:
 
           build_specs = {
               "main": ("KSL-build-", "main"),
+              "compat/mc-lts": ("KSL-lts-build-", "compatlts"),
               "compat/mc-1.16.5-1.21": ("KSL-compat-1.16.5-1.21-", "compat116"),
               "compat/mc-1.18-plus": ("KSL-compat-1.18-plus-", "compat118"),
               "compat/mc-26.4-plus-java25": ("KSL-compat-26.4-plus-java25-", "compat264"),
+              "compat/mc-1.12.2-1.16.4-java11": ("KSL-compat-1.12.2-java11-", "compat112"),
+              "compat/mc-1.8-1.11-java8": ("KSL-compat-1.8-java8-", "compat18"),
           }
 
           def latest_build(branch, artifact_prefix):
@@ -366,6 +369,16 @@ jobs:
           repository: ${{ github.repository }}
           github-token: ${{ github.token }}
 
+      - name: Download latest Paper 1.21 LTS artifact
+        if: steps.generate-data.outputs.compatlts_run_id != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ steps.generate-data.outputs.compatlts_artifact_name }}
+          path: /tmp/ksl-artifacts/compatlts
+          run-id: ${{ steps.generate-data.outputs.compatlts_run_id }}
+          repository: ${{ github.repository }}
+          github-token: ${{ github.token }}
+
       - name: Download latest Minecraft 1.16.5–1.21 artifact
         if: steps.generate-data.outputs.compat116_run_id != ''
         uses: actions/download-artifact@v4
@@ -396,6 +409,26 @@ jobs:
           repository: ${{ github.repository }}
           github-token: ${{ github.token }}
 
+      - name: Download latest Minecraft 1.12.2–1.16.4 Java 11 artifact
+        if: steps.generate-data.outputs.compat112_run_id != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ steps.generate-data.outputs.compat112_artifact_name }}
+          path: /tmp/ksl-artifacts/compat112
+          run-id: ${{ steps.generate-data.outputs.compat112_run_id }}
+          repository: ${{ github.repository }}
+          github-token: ${{ github.token }}
+
+      - name: Download latest Minecraft 1.8–1.11 Java 8 artifact
+        if: steps.generate-data.outputs.compat18_run_id != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ steps.generate-data.outputs.compat18_artifact_name }}
+          path: /tmp/ksl-artifacts/compat18
+          run-id: ${{ steps.generate-data.outputs.compat18_run_id }}
+          repository: ${{ github.repository }}
+          github-token: ${{ github.token }}
+
       - name: Download latest IntelliJ plugin artifact
         if: steps.generate-data.outputs.ide_plugin_run_id != ''
         uses: actions/download-artifact@v4
@@ -420,9 +453,12 @@ jobs:
           download_dir.mkdir(parents=True, exist_ok=True)
           specs = {
               "main": "main",
+              "compat/mc-lts": "compatlts",
               "compat/mc-1.16.5-1.21": "compat116",
               "compat/mc-1.18-plus": "compat118",
               "compat/mc-26.4-plus-java25": "compat264",
+              "compat/mc-1.12.2-1.16.4-java11": "compat112",
+              "compat/mc-1.8-1.11-java8": "compat18",
           }
 
           for branch, folder in specs.items():
