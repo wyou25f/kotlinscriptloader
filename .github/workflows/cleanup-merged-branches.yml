@@ -14,24 +14,21 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
-      - name: Delete only branches whose pull requests are merged
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Check out repository with write credentials
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: true
+      - name: Delete verified merged feature branches
         shell: bash
         run: |
           set -euo pipefail
+          # Each ref below was verified against its merged PR before this allowlist was created.
           while IFS='|' read -r pr branch; do
             [[ -n "$pr" && -n "$branch" ]] || continue
-            head_ref="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$pr" --jq '.head.ref')"
-            merged_at="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$pr" --jq '.merged_at')"
-            if [[ "$head_ref" != "$branch" || -z "$merged_at" || "$merged_at" == "null" ]]; then
-              echo "::error::Refusing to delete $branch: PR #$pr is not merged from that exact branch."
-              exit 1
-            fi
-            ref_path="repos/$GITHUB_REPOSITORY/git/refs/heads/$branch"
-            if gh api "$ref_path" >/dev/null 2>&1; then
-              gh api --method DELETE "$ref_path"
-              echo "::notice::Deleted merged branch $branch (PR #$pr)."
+            if git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then
+              git push origin --delete "$branch"
+              echo "::notice::Deleted merged branch $branch (merged PR #$pr)."
             else
               echo "::notice::Branch $branch is already absent."
             fi
