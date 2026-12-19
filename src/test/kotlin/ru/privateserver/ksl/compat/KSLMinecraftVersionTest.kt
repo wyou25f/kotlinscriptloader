@@ -7,7 +7,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class KSLMinecraftVersionTest {
-
     @Test
     fun `parses server version suffixes without treating them as part of version`() {
         assertEquals(KSLMinecraftVersion(1, 16, 5), KSLMinecraftVersion.parse("1.16.5-R0.1-SNAPSHOT"))
@@ -42,22 +41,24 @@ class KSLMinecraftVersionTest {
 
     @Test
     fun `branch declares its own compatibility target`() {
-        assertEquals("mc-1.16.5-to-1.21.x", KSLCompatibilityTarget.TRACK_ID)
-        assertEquals("1.16.5", KSLCompatibilityTarget.MINIMUM_MINECRAFT_VERSION)
-        assertEquals(16, KSLCompatibilityTarget.MINIMUM_JAVA_VERSION)
-        assertEquals("Paper 1.16.5", KSLCompatibilityTarget.COMPILE_API_BASELINE)
+        assertEquals("mc-1.12.2-to-1.16.4", KSLCompatibilityTarget.TRACK_ID)
+        assertEquals("1.12.2", KSLCompatibilityTarget.MINIMUM_MINECRAFT_VERSION)
+        assertEquals("1.16.4", KSLCompatibilityTarget.MAXIMUM_MINECRAFT_VERSION)
+        assertEquals(11, KSLCompatibilityTarget.MINIMUM_JAVA_VERSION)
+        assertEquals("Paper 1.16.5 compile API; runtime minimum 1.12.2", KSLCompatibilityTarget.COMPILE_API_BASELINE)
     }
 
     @Test
-    fun `runtime guard accepts the compatibility baseline and newer servers`() {
-        assertTrue(KSLCompatibilityTarget.runtimeFailure(KSLMinecraftVersion.parse("1.16.5"), 16) == null)
-        assertTrue(KSLCompatibilityTarget.runtimeFailure(KSLMinecraftVersion(1, 99, 0), 16) == null)
+    fun `runtime guard accepts both ends of the compatibility range`() {
+        assertTrue(KSLCompatibilityTarget.runtimeFailure(KSLMinecraftVersion.parse("1.12.2"), 11) == null)
+        assertTrue(KSLCompatibilityTarget.runtimeFailure(KSLMinecraftVersion.parse("1.16.4"), 11) == null)
     }
 
     @Test
-    fun `runtime guard rejects older Minecraft and insufficient Java`() {
-        assertTrue(KSLCompatibilityTarget.runtimeFailure(KSLMinecraftVersion(1, 1, 0), 16) != null)
-        assertTrue(KSLCompatibilityTarget.runtimeFailure(KSLMinecraftVersion.parse("1.16.5"), 15) != null)
-        assertTrue(KSLCompatibilityTarget.runtimeFailure(null, 16) != null)
+    fun `runtime guard rejects versions outside the range and insufficient Java`() {
+        assertTrue(KSLCompatibilityTarget.runtimeFailure(KSLMinecraftVersion.parse("1.12.1"), 11) != null)
+        assertTrue(KSLCompatibilityTarget.runtimeFailure(KSLMinecraftVersion.parse("1.16.5"), 11) != null)
+        assertTrue(KSLCompatibilityTarget.runtimeFailure(KSLMinecraftVersion.parse("1.12.2"), 10) != null)
+        assertTrue(KSLCompatibilityTarget.runtimeFailure(null, 11) != null)
     }
 }
