@@ -59,7 +59,8 @@ if ($ProjectVersion -ne "1.2.1") {
 }
 
 $ExpectedJvmTarget = "8"
-if ($GradleBuild -notmatch "JvmTarget\.JVM_$ExpectedJvmTarget" -or
+$ExpectedJvmTargetPattern = if ($ExpectedJvmTarget -eq "8") { "JvmTarget\.JVM_1_8" } else { "JvmTarget\.JVM_$ExpectedJvmTarget" }
+if ($GradleBuild -notmatch $ExpectedJvmTargetPattern -or
     $GradleBuild -notmatch "options\.release\.set\($ExpectedJvmTarget\)") {
     Stop-Build "This Java 8 compatibility branch must emit JVM $ExpectedJvmTarget bytecode. Check Kotlin jvmTarget and Java release in build.gradle.kts."
 }
