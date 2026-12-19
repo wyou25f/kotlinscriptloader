@@ -1,8 +1,8 @@
 import java.util.zip.ZipFile
 
 plugins {
-    kotlin("jvm") version "2.0.21"
-    id("com.gradleup.shadow") version "8.3.4"
+    kotlin("jvm") version "2.5.0"
+    id("com.gradleup.shadow") version "9.6.1"
     id("org.jetbrains.kotlinx.kover") version "0.9.8"
 }
 
@@ -19,7 +19,7 @@ repositories {
     maven("https://maven.enginehub.org/repo/")
 }
 
-val kotlinScriptingVersion = "2.0.21"
+val kotlinScriptingVersion = "2.5.0"
 
 // Paper downloads these dependencies into its library cache and exposes them to the plugin
 // classloader. Use -PfatJar for an offline/self-contained build.
@@ -38,7 +38,7 @@ val kotlinLibraries = listOf(
 )
 
 dependencies {
-    compileOnly("io.papermc.paper:paper-api:1.21.1-R0.1-SNAPSHOT")
+    compileOnly("io.papermc.paper:paper-api:26.3.build.277-stable")
     compileOnly("me.clip:placeholderapi:2.11.6")
     compileOnly("net.luckperms:api:5.5")
     compileOnly("net.essentialsx:EssentialsX:2.21.2")
@@ -67,9 +67,9 @@ dependencies {
     // Embedded and relocated: no separate NBTAPI plugin is required.
     implementation("de.tr7zw:item-nbt-api:2.16.1")
 
-    testImplementation("io.papermc.paper:paper-api:1.21.1-R0.1-SNAPSHOT")
-    testImplementation("org.junit.jupiter:junit-jupiter:5.11.4")
-    testImplementation("com.github.seeseemelk:MockBukkit-v1.21:3.133.2")
+    testImplementation("io.papermc.paper:paper-api:26.3.build.277-stable")
+    testImplementation("org.junit.jupiter:junit-jupiter:5.13.4")
+    testImplementation("org.mockbukkit.mockbukkit:mockbukkit-v26.3:4.124.0")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.11.4")
     // The production artifact relies on Paper libraries; tests need Kotlin and scripting APIs
     // on both the test compilation and execution classpaths.
@@ -78,12 +78,15 @@ dependencies {
 
 java {
     toolchain {
-        languageVersion.set(JavaLanguageVersion.of(21))
+        languageVersion.set(JavaLanguageVersion.of(25))
     }
 }
 
 kotlin {
-    jvmToolchain(21)
+    jvmToolchain(25)
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_25)
+    }
 }
 
 val librariesYaml = kotlinLibraries.joinToString(", ", "[", "]") { "\"$it\"" }
