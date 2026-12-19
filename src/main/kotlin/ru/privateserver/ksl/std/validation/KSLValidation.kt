@@ -160,3 +160,37 @@ fun <T> kslValidator(vararg rules: KSLValidationRule<T>): KSLValidator<T> =
 /** Validates the receiver with [validator]. */
 fun <T> T.validateWith(validator: KSLValidator<T>): KSLValidationResult<T> =
     validator.validate(this)
+
+
+/** Rejects empty collections. */
+fun <T> notEmptyCollection(
+    message: String = "must contain at least one element"
+): KSLValidationRule<Collection<T>> =
+    KSLValidationRule("notEmptyCollection", message) { it.isNotEmpty() }
+
+/** Requires every element in a collection to be unique. */
+fun <T> uniqueElements(
+    message: String = "must not contain duplicate elements"
+): KSLValidationRule<Collection<T>> =
+    KSLValidationRule("uniqueElements", message) { it.size == it.toSet().size }
+
+/** Rejects ASCII control characters, including line breaks and tabs. */
+fun noControlCharacters(
+    message: String = "must not contain control characters"
+): KSLValidationRule<String> =
+    KSLValidationRule("noControlCharacters", message) { value ->
+        value.none { it.code < 0x20 || it.code == 0x7f }
+    }
+
+/**
+ * Accepts a conservative identifier syntax for names used in paths, keys, and registries.
+ * This is validation only; callers must still apply path-root and authorization checks.
+ */
+fun safeIdentifier(
+    maximumLength: Int = 64,
+    message: String = "must be a 1..$maximumLength character ASCII identifier"
+): KSLValidationRule<String> {
+    require(maximumLength in 1..256) { "maximumLength must be in 1..256" }
+    val pattern = Regex("[A-Za-z0-9][A-Za-z0-9._-]{0,${maximumLength - 1}}")
+    return KSLValidationRule("safeIdentifier", message) { pattern.matches(it) }
+}
