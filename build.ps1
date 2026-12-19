@@ -59,7 +59,7 @@ if ($ProjectVersion -ne "1.2.1") {
 }
 
 $ExpectedJvmTarget = "8"
-if ($GradleBuild -notmatch "JvmTarget\.JVM_$ExpectedJvmTarget" -or
+if ($GradleBuild -notmatch "JvmTarget\.JVM_1_$ExpectedJvmTarget" -or
     $GradleBuild -notmatch "options\.release\.set\($ExpectedJvmTarget\)" -or
     $GradleBuild -notmatch '-Xjdk-release=8') {
     Stop-Build "This experimental compatibility branch must emit Java 8 bytecode and restrict JDK APIs to Java 8."
