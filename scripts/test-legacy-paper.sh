@@ -32,7 +32,7 @@ trap cleanup EXIT
 mkdir -p "$PLUGIN_DIR/KSLCompatIntegration" "$SERVER_LOG_DIR"
 cp "$KSL_JAR" "$PLUGIN_DIR/KotlinScriptLoader.jar"
 cp "$INTEGRATION_JAR" "$PLUGIN_DIR/KSLCompatIntegration.jar"
-chmod -R ugo+rwX "$PLUGIN_DIR"
+chmod -R ugo+rwX "$PLUGIN_DIR" "$SERVER_LOG_DIR"
 
 echo "Pulling itzg/minecraft-server:$JAVA_IMAGE"
 docker pull "itzg/minecraft-server:$JAVA_IMAGE"
