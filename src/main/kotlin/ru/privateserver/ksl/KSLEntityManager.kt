@@ -192,6 +192,7 @@ class KSLEntityManager(private val plugin: KotlinScriptLoaderPlugin) : Listener 
     // PDC data can be changed by other plugins. Never leave a UUID indexed forever
     // merely because its owner tag disappeared before the entity was removed.
     private fun untrackEntity(uuid: UUID, owner: String?) {
+        ownerByEntity.remove(uuid)
         var removedFromOwner = false
         if (owner != null) {
             entitiesByScript.computeIfPresent(owner) { _, ids ->
@@ -372,6 +373,7 @@ class KSLEntityManager(private val plugin: KotlinScriptLoaderPlugin) : Listener 
             if (shouldRemove) {
                 runCatching { Bukkit.getEntity(uuid)?.remove() }
                     .onFailure { plugin.logger.warning("[$scriptName] ${KSLError.ENTITY_CLEANUP_FAILED.tag} Не удалось убрать сущность $uuid при выгрузке: ${it.message}") }
+                ownerByEntity.remove(uuid)
             }
         }
     }
