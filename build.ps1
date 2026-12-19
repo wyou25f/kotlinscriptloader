@@ -58,10 +58,10 @@ if ($ProjectVersion -ne "1.2.1") {
     Stop-Build "This release line must remain 1.2.1; found $ProjectVersion in build.gradle.kts."
 }
 
-$ExpectedJvmTarget = "11"
+$ExpectedJvmTarget = "8"
 if ($GradleBuild -notmatch "JvmTarget\.JVM_$ExpectedJvmTarget" -or
     $GradleBuild -notmatch "options\.release\.set\($ExpectedJvmTarget\)") {
-    Stop-Build "This Java 11 compatibility branch must emit JVM $ExpectedJvmTarget bytecode. Check Kotlin jvmTarget and Java release in build.gradle.kts."
+    Stop-Build "This Java 8 compatibility branch must emit JVM $ExpectedJvmTarget bytecode. Check Kotlin jvmTarget and Java release in build.gradle.kts."
 }
 
 
@@ -87,7 +87,7 @@ $GradleTasks = switch ($Task) {
 Write-Host ""
 Write-Host "  K O T L I N S C R I P T L O A D E R" -ForegroundColor Cyan
 Write-Host "  Compatibility build controller" -ForegroundColor DarkCyan
-Write-Host "  Track: Minecraft 1.12.2–1.16.4 (JVM 11 bytecode)" -ForegroundColor Gray
+Write-Host "  Track: Minecraft 1.8–1.11 (JVM 8 bytecode)" -ForegroundColor Gray
 Write-Host "  Version: $ProjectVersion · Build JDK 21 · Target JVM $ExpectedJvmTarget" -ForegroundColor Gray
 Write-Host "  Task: $Task" -ForegroundColor White
 Write-Host ""
