@@ -39,7 +39,7 @@ class KSLSkriptNamesTest {
         val nested = root.resolve("nested")
         Files.createDirectories(nested)
         val inside = nested.resolve("allowed.sk")
-        Files.writeString(inside, "on load:")
+        Files.write(inside, "on load:".toByteArray(Charsets.UTF_8))
         val outside = Files.createTempFile("ksl-skript-outside", ".sk")
 
         try {
