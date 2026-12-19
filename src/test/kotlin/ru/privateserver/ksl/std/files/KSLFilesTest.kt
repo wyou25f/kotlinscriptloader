@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.charset.StandardCharsets
 
 class KSLFilesTest {
     @TempDir lateinit var temp: Path
@@ -26,13 +27,13 @@ class KSLFilesTest {
     @Test fun enforcesReadAndWriteBudgets() {
         val root = Files.createDirectory(temp.resolve("bounded"))
         assertThrows(IllegalArgumentException::class.java) { KSLFiles.writeTextAtomic(root, "large.txt", "12345", 4) }
-        Files.writeString(root.resolve("large.txt"), "12345")
+        Files.write(root.resolve("large.txt"), "12345".toByteArray(StandardCharsets.UTF_8))
         assertThrows(IllegalArgumentException::class.java) { KSLFiles.readText(root, "large.txt", 4) }
     }
 
     @Test fun rejectsSymbolicLinksWhenSupported() {
         val root = Files.createDirectory(temp.resolve("links"))
-        val outside = Files.writeString(temp.resolve("outside.txt"), "secret")
+        val outside = Files.write(temp.resolve("outside.txt"), "secret".toByteArray(StandardCharsets.UTF_8))
         val link = root.resolve("escape.txt")
         try { Files.createSymbolicLink(link, outside) } catch (_: UnsupportedOperationException) { return } catch (_: java.nio.file.FileSystemException) { return } catch (_: SecurityException) { return }
         assertThrows(IllegalArgumentException::class.java) { KSLFiles.readText(root, "escape.txt") }
