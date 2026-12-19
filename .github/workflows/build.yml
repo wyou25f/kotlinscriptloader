@@ -1,5 +1,5 @@
 name: KSL LTS Compatibility Build · Paper 1.21.x
-run-name: "KSL Paper LTS · ${{ matrix.paper-version }} · ${{ github.sha }}"
+run-name: "KSL Paper LTS · ${{ matrix.paper_version }} · ${{ github.sha }}"
 
 on:
   push:
@@ -17,12 +17,12 @@ permissions:
 
 jobs:
   build:
-    name: "Paper ${{ matrix.paper-version }}"
+    name: "Paper ${{ matrix.paper_version }}"
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        paper-version: ['1.21.1', '1.21.11']
+        paper_version: ['1.21.1', '1.21.11']
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -89,7 +89,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: KSL-lts-diagnostics-${{ matrix.paper-version }}-${{ github.run_number }}-${{ github.sha }}
+          name: KSL-lts-diagnostics-${{ matrix.paper_version }}-${{ github.run_number }}-${{ github.sha }}
           path: |
             build-reports/
             build/reports/tests/test/
@@ -131,7 +131,7 @@ jobs:
       - name: Build real-Paper NBT integration test plugin
         run: bash ./gradlew --no-daemon paperIntegrationPluginJar
 
-      - name: Run binary NBT integration tests on Paper ${{ matrix.paper-version }}
+      - name: Run binary NBT integration tests on Paper ${{ matrix.paper_version }}
         shell: bash
         run: |
           set -euo pipefail
@@ -144,18 +144,18 @@ jobs:
           cp build/paper-integration/artifacts/KSLNBTIntegration.jar "$PLUGIN_DIR/KSLNBTIntegration.jar"
           chmod 0777 "$PLUGIN_DIR"
 
-          docker run -d --name ksl-paper-lts-${{ matrix.paper-version }} \
+          docker run -d --name ksl-paper-lts-${{ matrix.paper_version }} \
             -e EULA=TRUE \
             -e TYPE=PAPER \
-            -e VERSION=${{ matrix.paper-version }} \
+            -e VERSION=${{ matrix.paper_version }} \
             -e ONLINE_MODE=FALSE \
             -e MEMORY=1G \
             -v "$PLUGIN_DIR:/data/plugins" \
             itzg/minecraft-server:java21
 
           cleanup() {
-            docker logs --tail 200 ksl-paper-lts-${{ matrix.paper-version }} 2>&1 || true
-            docker rm -f ksl-paper-lts-${{ matrix.paper-version }} >/dev/null 2>&1 || true
+            docker logs --tail 200 ksl-paper-lts-${{ matrix.paper_version }} 2>&1 || true
+            docker rm -f ksl-paper-lts-${{ matrix.paper_version }} >/dev/null 2>&1 || true
           }
           trap cleanup EXIT
 
@@ -164,12 +164,12 @@ jobs:
             if [[ -f "$RESULT_FILE" ]]; then
               break
             fi
-            running="$(docker inspect --format='{{.State.Running}}' ksl-paper-lts-${{ matrix.paper-version }} 2>/dev/null || true)"
+            running="$(docker inspect --format='{{.State.Running}}' ksl-paper-lts-${{ matrix.paper_version }} 2>/dev/null || true)"
             if [[ "$running" != "true" ]]; then
               echo "Paper exited before the NBT integration plugin wrote its result."
               exit 1
             fi
-            server_logs="$(docker logs ksl-paper-lts-${{ matrix.paper-version }} 2>&1 || true)"
+            server_logs="$(docker logs ksl-paper-lts-${{ matrix.paper_version }} 2>&1 || true)"
             if grep -q "Done (" <<< "$server_logs"; then
               if [[ -z "$server_ready_attempt" ]]; then
                 server_ready_attempt="$attempt"
@@ -200,7 +200,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: KSL-lts-jar-inspection-${{ matrix.paper-version }}-${{ github.run_number }}-${{ github.sha }}
+          name: KSL-lts-jar-inspection-${{ matrix.paper_version }}-${{ github.run_number }}-${{ github.sha }}
           path: build-reports/jar-inspection.json
           if-no-files-found: warn
           retention-days: 14
@@ -218,7 +218,7 @@ jobs:
       - name: Upload plugin JAR
         uses: actions/upload-artifact@v4
         with:
-          name: KSL-lts-build-${{ matrix.paper-version }}-${{ github.run_number }}-${{ github.sha }}
+          name: KSL-lts-build-${{ matrix.paper_version }}-${{ github.run_number }}-${{ github.sha }}
           path: build/libs/*.jar
           if-no-files-found: error
           retention-days: 14
