@@ -1,15 +1,15 @@
-name: KSL Compatibility Build · Minecraft 1.12.2–1.16.4 · Java 11
-run-name: "KSL Compatibility Build · Minecraft 1.12.2–1.16.4 · Java 11 · ${{ github.sha }}"
+name: KSL Compatibility Build · Minecraft 1.8–1.11 · Java 8
+run-name: "KSL Compatibility Build · Minecraft 1.8–1.11 · Java 8 · ${{ github.sha }}"
 
 on:
   push:
-    branches: ['compat/mc-1.12.2-1.16.4-java11']
+    branches: ['compat/mc-1.8-1.11-java8']
   pull_request:
-    branches: ['compat/mc-1.12.2-1.16.4-java11']
+    branches: ['compat/mc-1.8-1.11-java8']
   workflow_dispatch:
 
 concurrency:
-  group: ksl-compat-1.12.2-java11-${{ github.ref }}
+  group: ksl-compat-1.8-java8-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -22,7 +22,7 @@ jobs:
       - name: Check out compatibility branch
         uses: actions/checkout@v4
 
-      - name: Set up build JDK 21 (Java 11 bytecode)
+      - name: Set up build JDK 21 (Java 8 bytecode)
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -47,7 +47,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: KSL-compat-1.12.2-java11-diagnostics-${{ github.run_number }}-${{ github.sha }}
+          name: KSL-compat-1.8-java8-diagnostics-${{ github.run_number }}-${{ github.sha }}
           path: |
             build-reports/
             build/reports/tests/test/
@@ -70,15 +70,18 @@ jobs:
         shell: bash
         run: bash ./gradlew --no-daemon paperIntegrationPluginJar
 
-      - name: Run real Paper 1.12.2 runtime smoke test
+      - name: Run real Paper 1.8.8 runtime smoke test
         shell: bash
+        env:
+          PAPER_VERSION: '1.8.8'
+          JAVA_IMAGE: 'java8'
         run: bash scripts/test-legacy-paper.sh
 
       - name: Upload legacy Paper runtime diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: KSL-paper-1.12.2-runtime-${{ github.run_number }}-${{ github.sha }}
+          name: KSL-paper-1.8.8-runtime-${{ github.run_number }}-${{ github.sha }}
           path: build/paper-integration/server-logs/
           if-no-files-found: warn
           retention-days: 14
@@ -90,7 +93,7 @@ jobs:
       - name: Upload compatibility JAR and checksum
         uses: actions/upload-artifact@v4
         with:
-          name: KSL-compat-1.12.2-java11-${{ github.run_number }}-${{ github.sha }}
+          name: KSL-compat-1.8-java8-${{ github.run_number }}-${{ github.sha }}
           path: |
             build/libs/*.jar
             build-reports/jar-inspection.json
