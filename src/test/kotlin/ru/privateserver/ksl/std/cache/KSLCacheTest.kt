@@ -1,0 +1,49 @@
+package ru.privateserver.ksl.std.cache
+
+import org.junit.jupiter.api.Assertions.*
+import org.junit.jupiter.api.Test
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
+
+class KSLCacheTest {
+    @Test fun evictsLeastRecentlyUsedEntryAtCapacity() {
+        val cache = KSLCache<String, Int>(2)
+        cache.put("a", 1); cache.put("b", 2)
+        assertEquals(1, cache.get("a"))
+        cache.put("c", 3)
+        assertNull(cache.get("b"))
+        assertEquals(1, cache.get("a"))
+        assertEquals(3, cache.get("c"))
+        assertEquals(1, cache.stats().evictions)
+    }
+
+    @Test fun expiresEntriesUsingMonotonicTime() {
+        val cache = KSLCache<String, String>(4, 10, TimeUnit.MILLISECONDS)
+        cache.put("key", "value")
+        Thread.sleep(30)
+        assertNull(cache.get("key"))
+        assertEquals(0, cache.size())
+    }
+
+    @Test fun tracksHitsAndMisses() {
+        val cache = KSLCache<String, Int>()
+        cache.put("x", 1)
+        assertEquals(1, cache.get("x"))
+        assertNull(cache.get("missing"))
+        assertEquals(1L, cache.stats().hits)
+        assertEquals(1L, cache.stats().misses)
+        assertEquals(0.5, cache.stats().hitRate)
+    }
+
+    @Test fun supportsConcurrentAccess() {
+        val cache = KSLCache<Int, Int>(128)
+        val workers = (0 until 8).map { worker -> thread { repeat(1000) { cache.put(worker * 1000 + it, it); cache.get(worker * 1000 + it) } } }
+        workers.forEach { it.join() }
+        assertTrue(cache.size() <= 128)
+    }
+
+    @Test fun validatesCapacityAndTtl() {
+        assertThrows(IllegalArgumentException::class.java) { KSLCache<String, String>(0) }
+        assertThrows(IllegalArgumentException::class.java) { KSLCache<String, String>(ttl = -1) }
+    }
+}
