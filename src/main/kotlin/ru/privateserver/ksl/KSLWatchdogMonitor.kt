@@ -189,10 +189,9 @@ internal class KSLWatchdogMonitor(
             Files.createDirectories(directory.toPath())
             val file = File(directory, "watchdog-${timestampFormat.format(detectedAt)}-${System.nanoTime()}.txt")
             val report = buildReport(detectedAt, stallNanos, captured, allThreadCount = captured.maxOfOrNull { it.totalThreadCount } ?: 0, recoveredDuringCapture = recoveredDuringCapture)
-            Files.writeString(
+            Files.write(
                 file.toPath(),
-                report,
-                StandardCharsets.UTF_8,
+                report.toByteArray(StandardCharsets.UTF_8),
                 StandardOpenOption.CREATE_NEW,
                 StandardOpenOption.WRITE
             )
