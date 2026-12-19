@@ -622,6 +622,8 @@ class KotlinScriptLoaderPlugin : JavaPlugin() {
         runCatching { watchdogMonitor?.stop() }
         watchdogMonitor = null
         runCatching { scriptWatcher?.stop() }
+        runCatching { discord?.close() }
+        discord = null
         runCatching { compilePool.close() }
         logger.info(message("lifecycle.stopping"))
         // A background compile must not race addon/classloader teardown. Shutdown is bounded
@@ -1483,6 +1485,7 @@ class KotlinScriptLoaderPlugin : JavaPlugin() {
         readSecurityConfig()
         initRuntimeWorkers()
         initCompileThreads()
+        runCatching { discord?.close() }
         discord = KSLDiscordHook(this).takeIf { it.channels().isNotEmpty() }
         generateAutocompleteStub()
     }
