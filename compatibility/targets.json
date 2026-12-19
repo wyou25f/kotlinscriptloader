@@ -11,6 +11,14 @@
       "status": "active"
     },
     {
+      "branch": "compat/mc-lts",
+      "minecraft": "Paper 1.21.1 and 1.21.11 (KSL-defined LTS maintenance line)",
+      "serverJava": 21,
+      "buildJdk": 21,
+      "bytecode": 21,
+      "status": "active"
+    },
+    {
       "branch": "compat/mc-1.16.5-1.21",
       "minecraft": "Paper API 1.16.5; intended compatibility range 1.16.5-1.21",
       "serverJava": "16 for Paper 1.16.5; 17 for 1.17-1.19; 21 for 1.20-1.21.11",
@@ -34,21 +42,16 @@
       "minecraft": "Paper 1.8.x-1.11.x",
       "serverJava": 8,
       "bytecode": 8,
-      "status": "blocked-on-source-and-dependency-audit"
+      "status": "blocked-on-legacy-bukkit-adapters-and-dependency-audit"
     },
     {
       "id": "legacy-java11",
       "candidateBranch": "compat/mc-1.12.2-1.16.4-java11",
-      "minecraft": "Paper 1.12-1.16.4",
+      "minecraft": "Paper 1.12.2-1.16.4",
       "serverJava": 11,
       "bytecode": 11,
-      "status": "blocked-on-source-and-dependency-audit"
-    },
-    {
-      "id": "minecraft-lts",
-      "candidateBranch": "compat/mc-lts",
-      "minecraft": "KSL-defined maintenance track for explicitly selected Paper releases; Minecraft/Paper does not publish a universal LTS compatibility contract for KSL",
-      "status": "needs-version-selection"
+      "compileApi": "Paper 1.16.5; 1.12.2 runtime verification is still required",
+      "status": "experimental-runtime-backport"
     },
     {
       "id": "minecraft-26.4",
@@ -57,7 +60,12 @@
       "serverJava": 25,
       "buildJdk": 25,
       "bytecode": 25,
-      "status": "ready-for-prototype-build"
+      "status": "verified-prototype",
+      "checks": [
+        "unit-tests",
+        "real-paper-26.4.1-nbt-integration",
+        "fat-jar-inspection"
+      ]
     }
   ]
 }
