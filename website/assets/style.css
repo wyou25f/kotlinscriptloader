@@ -426,3 +426,23 @@
 .branch-card:hover,.download-card:hover,.download-release-card:hover{border-color:#665d98}
 @media(hover:hover) and (prefers-reduced-motion:no-preference){.branch-card:hover,.download-card:hover{transform:translateY(-2px)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+
+/* Compatibility branch guide */
+.compat-explainer{display:grid;grid-template-columns:1.2fr .8fr;gap:28px;padding:26px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(135deg,#171b2c,#111522);margin-bottom:42px}
+.compat-explainer h2{font-size:clamp(25px,3vw,34px);line-height:1.2;margin:9px 0 14px}
+.compat-explainer-copy p{color:#c1c6d7;font-size:13px;margin:0 0 10px}
+.compat-glossary{display:grid;gap:10px;align-content:center}
+.compat-glossary>div{padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:#0d1220}
+.compat-glossary b,.compat-glossary span{display:block}
+.compat-glossary b{font:12px var(--mono);color:#c6baff;margin-bottom:4px}
+.compat-glossary span{font-size:11px;color:var(--muted);line-height:1.55}
+.branch-scope{padding:10px 12px;margin:12px 0 4px!important;border-left:2px solid #8270e8;background:#8b72ff0d;color:#b9bfd2!important;font-size:11px!important;line-height:1.6}
+.compat-verification{margin:42px 0 28px;padding:25px;border:1px solid var(--line);border-radius:15px;background:#111522}
+.compat-verification h2{font-size:24px;margin:7px 0 18px}
+.compat-verification-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.compat-verification-grid article{padding:14px;border:1px solid var(--line);border-radius:10px;background:#0c111d}
+.compat-verification-grid b{font-size:12px;color:#d9d4ff}
+.compat-verification-grid p{font-size:11px;color:var(--muted);margin:7px 0 0}
+.branch-card-meta a{color:#b9acff}
+@media(max-width:760px){.compat-explainer{grid-template-columns:1fr;padding:19px}.compat-verification-grid{grid-template-columns:1fr}}
