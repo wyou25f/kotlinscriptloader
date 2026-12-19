@@ -660,7 +660,18 @@ object KslCsvFiles {
         // Read at most maxFileBytes + 1 bytes so the configured bound is enforced on
         // the actual data consumed, not only on an earlier filesystem metadata snapshot.
         val bytes = file.inputStream().use { input ->
-            input.readNBytes((maxFileBytes + 1L).toInt())
+            val limit = (maxFileBytes + 1L).toInt()
+            val output = java.io.ByteArrayOutputStream(minOf(file.length(), maxFileBytes + 1L).toInt())
+            val buffer = ByteArray(8192)
+            var total = 0
+            while (total < limit) {
+                val read = input.read(buffer, 0, minOf(buffer.size, limit - total))
+                if (read < 0) break
+                if (read == 0) continue
+                output.write(buffer, 0, read)
+                total += read
+            }
+            output.toByteArray()
         }
         require(bytes.size.toLong() <= maxFileBytes) {
             "CSV file exceeds $maxFileBytes bytes"
