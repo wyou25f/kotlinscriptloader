@@ -37,12 +37,6 @@ jobs:
             java: '21'
             target_major: 60
             build_family: modern
-          - branch: compat/mc-1.16.5-java8
-            artifact_id: mc-1.16.5-java8
-            label: Paper 1.16.5 · Java 8 experimental
-            java: '21'
-            target_major: 52
-            build_family: legacy
           - branch: compat/mc-1.18-plus
             artifact_id: mc-1.18-plus
             label: Minecraft 1.18+
