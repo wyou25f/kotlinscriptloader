@@ -3,9 +3,13 @@ param([string]$JarPath = "")
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $PSScriptRoot
 if ([string]::IsNullOrWhiteSpace($JarPath)) {
-    $Candidate = Get-ChildItem (Join-Path $Root "build/libs") -Filter "*.jar" -File -ErrorAction SilentlyContinue |
-        Where-Object { $_.Name -notmatch "-sources|-javadoc" } |
+    $FatCandidate = Get-ChildItem (Join-Path $Root "build/libs") -Filter "*-fat.jar" -File -ErrorAction SilentlyContinue |
         Sort-Object LastWriteTime -Descending | Select-Object -First 1
+    $Candidate = if ($FatCandidate) { $FatCandidate } else {
+        Get-ChildItem (Join-Path $Root "build/libs") -Filter "*.jar" -File -ErrorAction SilentlyContinue |
+            Where-Object { $_.Name -notmatch "-sources|-javadoc" } |
+            Sort-Object LastWriteTime -Descending | Select-Object -First 1
+    }
     if (-not $Candidate) { throw "No JAR found in build/libs. Run ./build.ps1 first." }
     $JarPath = $Candidate.FullName
 }
