@@ -4,6 +4,8 @@ run-name: "KSL Paper LTS · ${{ github.sha }}"
 on:
   push:
     branches: [compat/mc-lts]
+  schedule:
+    - cron: '17 4 * * 1'
   pull_request:
     branches: [compat/mc-lts]
   workflow_dispatch:
@@ -187,6 +189,10 @@ jobs:
           fi
           cat "$RESULT_FILE"
           grep -qx "PASS" "$RESULT_FILE"
+
+      - name: Remove temporary fat JAR used by live-server tests
+        shell: bash
+        run: rm -f build/libs/*-fat.jar
 
       - name: Assemble and verify distributable thin JAR
         shell: bash
