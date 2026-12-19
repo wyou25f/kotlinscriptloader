@@ -18,6 +18,7 @@ on:
       - "KSL LTS Compatibility Build · Paper 1.21.x"
       - "KSL Compatibility Build · Minecraft 26.4+"
       - "KSL Compatibility Build · Minecraft 1.12.2–1.16.4 · Java 11"
+      - "KSL Compatibility Build · Minecraft 1.8–1.11 · Java 8"
       - "IntelliJ Plugin"
     types: [completed]
     branches:
@@ -27,6 +28,7 @@ on:
       - compat/mc-lts
       - compat/mc-26.4-plus-java25
       - compat/mc-1.12.2-1.16.4-java11
+      - compat/mc-1.8-1.11-java8
   schedule:
     - cron: "31 5 * * 1"
 
