@@ -706,6 +706,7 @@ class KotlinScriptLoaderPlugin : JavaPlugin() {
         customEnchantManager = KSLCustomEnchantManager(this).also { it.register() }
         libraryRegistry = KSLLibraryRegistry(this)
         setupIntegrations()
+        discord?.shutdown()
         discord = KSLDiscordHook(this).takeIf { it.channels().isNotEmpty() }
         generateAutocompleteStub()
 
@@ -758,6 +759,8 @@ class KotlinScriptLoaderPlugin : JavaPlugin() {
         runCatching { mcpServer?.close() }
             .onFailure { logger.warning("[MCP] Failed to stop local endpoint cleanly: ${it::class.simpleName}") }
         mcpServer = null
+        discord?.shutdown()
+        discord = null
         runCatching { watchdogMonitor?.stop() }
         watchdogMonitor = null
         runCatching { scriptWatcher?.stop() }
