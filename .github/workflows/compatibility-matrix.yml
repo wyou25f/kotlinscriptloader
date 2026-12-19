@@ -164,12 +164,20 @@ jobs:
           if not jars:
               raise SystemExit("No distributable JAR found for bytecode verification")
 
+          target_feature = expected - 44
           for path in jars:
               versions = Counter()
               with zipfile.ZipFile(path) as archive:
+                  manifest_entry = archive.getinfo("META-INF/MANIFEST.MF") if "META-INF/MANIFEST.MF" in archive.namelist() else None
+                  manifest = archive.read(manifest_entry).decode("utf-8", "replace") if manifest_entry else ""
+                  multi_release = any(line.strip().lower() == "multi-release: true" for line in manifest.splitlines())
                   for entry in archive.infolist():
                       if not entry.filename.endswith(".class"):
                           continue
+                      if entry.filename.startswith("META-INF/versions/"):
+                          parts = entry.filename.split("/", 3)
+                          if not multi_release or len(parts) < 4 or not parts[2].isdigit() or int(parts[2]) > target_feature:
+                              continue
                       with archive.open(entry) as stream:
                           header = stream.read(8)
                       if len(header) != 8 or header[:4] != bytes((202, 254, 186, 190)):
