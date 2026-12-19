@@ -1,5 +1,5 @@
 name: KSL LTS Compatibility Build · Paper 1.21.x
-run-name: "KSL Paper LTS · ${{ matrix.paper_version }} · ${{ github.sha }}"
+run-name: "KSL Paper LTS · ${{ github.sha }}"
 
 on:
   push:
