@@ -103,3 +103,16 @@ class SecurityExtensionsTest {
         assertThrows(IllegalArgumentException::class.java) { KSLSecurity.randomToken(4) }
     }
 }
+
+
+    @Test
+    fun passwordRehashCheckValidatesAndHandlesMalformedCredentialMetadata() {
+        val encoded = KSLSecurity.hashPassword("sensitive-password", 100_000)
+        assertFalse(KSLSecurity.needsPasswordRehash(encoded, 100_000))
+        assertTrue(KSLSecurity.needsPasswordRehash(encoded, 100_001))
+
+        val parts = encoded.split('$')
+        assertTrue(KSLSecurity.needsPasswordRehash(parts.take(3).joinToString("$")))
+        assertTrue(KSLSecurity.needsPasswordRehash(listOf(parts[0], parts[1], "%%%=", parts[3]).joinToString("$")))
+        assertTrue(KSLSecurity.needsPasswordRehash(listOf(parts[0], parts[1], parts[2], "%%%=").joinToString("$")))
+    }
