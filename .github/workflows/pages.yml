@@ -12,15 +12,21 @@ on:
   workflow_run:
     workflows:
       - "Build"
+      - "KSL Compatibility Matrix"
       - "KSL Compatibility Build · Minecraft 1.16.5–1.21"
       - "KSL Compatibility Build · Minecraft 1.18+"
+      - "KSL LTS Compatibility Build · Paper 1.21.x"
+      - "KSL Compatibility Build · Minecraft 26.4+"
+      - "KSL Compatibility Build · Minecraft 1.12.2–1.16.4 · Java 11"
       - "IntelliJ Plugin"
     types: [completed]
     branches:
       - main
       - compat/mc-1.16.5-1.21
       - compat/mc-1.18-plus
+      - compat/mc-lts
       - compat/mc-26.4-plus-java25
+      - compat/mc-1.12.2-1.16.4-java11
   schedule:
     - cron: "31 5 * * 1"
 
