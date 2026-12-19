@@ -183,6 +183,10 @@ jobs:
           cat "$RESULT_FILE"
           grep -qx "PASS" "$RESULT_FILE"
 
+      - name: Remove temporary fat JAR used by live-server tests
+        shell: bash
+        run: rm -f build/libs/*-fat.jar
+
       - name: Assemble and verify distributable thin JAR
         shell: bash
         run: ./build.sh -Task Package -NoDaemon

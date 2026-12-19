@@ -29,6 +29,9 @@ jobs:
           - branch: compat/mc-1.18-plus
             artifact_id: mc-1.18-plus
             label: Minecraft 1.18+
+          - branch: compat/mc-lts
+            artifact_id: mc-lts
+            label: Paper 1.21 LTS
 
     steps:
       - name: Check out compatibility branch

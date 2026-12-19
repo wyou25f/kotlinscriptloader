@@ -21,18 +21,21 @@ The class-file target and the Java version required by the Minecraft server are 
 
 ## Active tracks
 
-| Branch | Compile API baseline | KSL bytecode | Build JDK | Status |
+| Branch | Compile API baseline | KSL bytecode | Build JDK | Runtime verification |
 |---|---|---:|---:|---|
-| `main` | Paper 1.21.1 | 21 | 21 | Active |
-| `compat/mc-1.16.5-1.21` | Paper 1.16.5 | 16 | 21 | Active; server Java depends on the selected Minecraft release |
-| `compat/mc-1.18-plus` | Paper 1.18.2 | 17 | 21 | Active; newer server versions still need verification |
+| `main` | Paper 1.21.1 | 21 | 21 | Paper 1.21.1 NBT integration |
+| `compat/mc-lts` | Paper 1.21.1 | 21 | 21 | Paper 1.21.1 and 1.21.11 NBT integration |
+| `compat/mc-1.16.5-1.21` | Paper 1.16.5 | 16 | 21 | Unit/quality build and JAR inspection |
+| `compat/mc-1.18-plus` | Paper 1.18.2 | 17 | 21 | Unit/quality build and JAR inspection |
+
+The LTS label is KSL's own maintenance policy, not an official Minecraft or Paper guarantee. KSL currently validates Paper 1.21.1 and 1.21.11 on Java 21.
 
 ## Requested tracks under investigation
 
-- **Java 8 / Minecraft 1.8+:** Java 8 is not valid for all of 1.8+. Paper's current table limits Java 8 to 1.7.10–1.11. This should be a bounded legacy branch such as `compat/mc-1.8-1.11-java8`, with bytecode 8 and an audit of every JDK API and dependency. KSL embeds the Kotlin compiler at runtime, so compiler runtime requirements matter too: [Kotlin 2.5.0 raises the compiler's minimum runtime JDK to 17](https://kotlinlang.org/docs/whatsnew25.html). The Java-8 branch must stay on a Kotlin compiler line that can itself run on Java 8, or split compilation/runtime responsibilities.
-- **Minecraft 1.12.2+:** Paper 1.12–1.16.4 requires Java 11. This needs a separate bytecode-11 baseline, not a Java-8 branch.
-- **LTS:** Java LTS releases are useful runtime targets, but Paper does not define a universal LTS label for Minecraft compatibility. KSL can maintain its own `compat/mc-lts` track after selecting exact Paper versions and a maintenance policy.
-- **Minecraft 26.4+:** Paper's current documentation lists Java 25 for 26.1+. Paper's current API repository example uses `io.papermc.paper:paper-api:26.4.1.build.+` and a JDK 25 toolchain. An isolated prototype branch `compat/mc-26.4-plus-java25` has been created and its first CI build exposed API changes that are being adapted. It is not advertised as supported until the full test suite and JAR inspection pass. Kotlin and dependency upgrades must be tested together.
+- **Java 8 / Minecraft 1.8–1.11:** This remains blocked. The source still depends on Bukkit APIs newer than this range, and the embedded Kotlin compiler and every runtime dependency must be checked against Java 8. The branch must use a Kotlin compiler line that can itself run on Java 8; Kotlin 2.5.0 is not suitable for that runtime.
+- **Minecraft 1.12.2–1.16.4 / Java 11:** An experimental branch `compat/mc-1.12.2-1.16.4-java11` exists. It emits Java 11 bytecode and compiles against the Paper 1.16.5 API while runtime compatibility with Paper 1.12.2 is being tested. This is deliberately not listed as supported: the 1.12 API lacks several Bukkit features used by the current source, so a successful compile alone would not prove compatibility.
+- **Minecraft LTS:** The `compat/mc-lts` maintenance branch is selected and its CI matrix has passed on Paper 1.21.1 and 1.21.11, both with Java 21. KSL will keep this line conservative and accept only reviewed backports from `main`.
+- **Minecraft 26.4+:** The isolated branch `compat/mc-26.4-plus-java25` now passes its unit/quality suite, real-Paper NBT integration on Paper 26.4.1, and JAR inspection using Java 25. This is a verified prototype, not yet a blanket certification of every KSL feature or every 26.4 patch release.
 
 ## Porting rules
 
@@ -41,7 +44,8 @@ The class-file target and the Java version required by the Minecraft server are 
 3. Port API and standard-library changes in small groups; keep Minecraft-specific adapters on their target branch.
 4. Add or adapt tests for each port, including the oldest supported server API.
 5. Build with the target bytecode and run the JAR inspection task.
-6. Advertise a track only after its CI build and tests pass.
+6. Run an integration test on the actual Paper server line before advertising runtime support.
+7. Advertise a track only after its CI build, tests and packaged JAR pass.
 
 Use `scripts/compatibility-diff.sh main compat/mc-1.16.5-1.21` to produce a focused patch/report for public API, DSL and standard-library changes that exist on `main` since the common ancestor. The tool does not apply the patch automatically; review and adapt it for the target API.
 
