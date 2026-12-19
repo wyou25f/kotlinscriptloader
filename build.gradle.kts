@@ -40,7 +40,7 @@ val kotlinLibraries = listOf(
 
 dependencies {
     compileOnly("com.destroystokyo.paper:paper-api:1.16.5-R0.1-SNAPSHOT")
-    // Compile against the latest API in the supported 1.x family; Java 11 bytecode is runtime-tested on 1.12.2.
+    // Compile against the latest API in the supported 1.x family; Java 8 bytecode is runtime-tested on the legacy Paper line.
     implementation("net.kyori:adventure-api:4.10.1")
     implementation("net.kyori:adventure-text-minimessage:4.10.1")
     implementation("net.kyori:adventure-text-serializer-legacy:4.10.1")
@@ -99,12 +99,12 @@ kotlin {
 }
 
 tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
-    compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11)
-    compilerOptions.freeCompilerArgs.add("-Xjdk-release=11")
+    compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_1_8)
+    compilerOptions.freeCompilerArgs.add("-Xjdk-release=8")
 }
 
 tasks.withType<org.gradle.api.tasks.compile.JavaCompile>().configureEach {
-    options.release.set(11)
+    options.release.set(8)
 }
 
 // Resolve optional integration APIs against the modern CI JDK while keeping the
