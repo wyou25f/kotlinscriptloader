@@ -172,7 +172,7 @@ jobs:
                           continue
                       with archive.open(entry) as stream:
                           header = stream.read(8)
-                      if len(header) != 8 or header[:4] != b"\\xCA\\xFE\\xBA\\xBE":
+                      if len(header) != 8 or header[:4] != bytes((202, 254, 186, 190)):
                           raise SystemExit(f"Invalid class-file header: {path}:{entry.filename}")
                       versions[int.from_bytes(header[6:8], "big")] += 1
               if not versions:
