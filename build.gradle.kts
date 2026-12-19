@@ -283,8 +283,7 @@ val verifyShadowJar by tasks.registering {
 }
 
 val paperIntegrationSourceSet = sourceSets.create("paperIntegration") {
-    java.srcDir("src/paperIntegration/java")
-    resources.srcDir("src/paperIntegration/resources")
+    // The source set conventions already point at src/paperIntegration/{java,resources}.
     compileClasspath += sourceSets.main.get().compileClasspath
 }
 
