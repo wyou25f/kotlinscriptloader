@@ -66,7 +66,7 @@ class KSLDiscordJsonTest {
         val title = embed["title"]!!.jsonPrimitive.content
         val description = embed["description"]!!.jsonPrimitive.content
         val footer = embed["footer"]!!.jsonObject["text"]!!.jsonPrimitive.content
-        val fields = embed["fields"]!!.jsonArray
+        val fields = embed["fields"]?.jsonArray.orEmpty()
         val total = title.length + description.length + footer.length + fields.sumOf { field ->
             val values = field.jsonObject
             values["name"]!!.jsonPrimitive.content.length + values["value"]!!.jsonPrimitive.content.length
