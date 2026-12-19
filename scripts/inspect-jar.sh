@@ -19,11 +19,18 @@ if [[ -n "$JAR_PATH" && ! -f "$JAR_PATH" ]]; then
 fi
 
 if [[ -z "$JAR_PATH" ]]; then
-  for candidate in "$KSL_ROOT"/build/libs/*.jar; do
+  # Prefer the self-contained artifact for real-server compatibility checks.
+  for candidate in "$KSL_ROOT"/build/libs/*-fat.jar; do
     [[ -f "$candidate" ]] || continue
-    case "$(basename "$candidate")" in *-sources.jar|-javadoc.jar) continue ;; esac
     if [[ -z "$JAR_PATH" || "$candidate" -nt "$JAR_PATH" ]]; then JAR_PATH="$candidate"; fi
   done
+  if [[ -z "$JAR_PATH" ]]; then
+    for candidate in "$KSL_ROOT"/build/libs/*.jar; do
+      [[ -f "$candidate" ]] || continue
+      case "$(basename "$candidate")" in *-sources.jar|-javadoc.jar) continue ;; esac
+      if [[ -z "$JAR_PATH" || "$candidate" -nt "$JAR_PATH" ]]; then JAR_PATH="$candidate"; fi
+    done
+  fi
 fi
 [[ -n "$JAR_PATH" ]] || ksl_die "No JAR found in build/libs. Run ./build.sh Build first."
 [[ "$JAR_PATH" == /* ]] || JAR_PATH="$PWD/$JAR_PATH"
@@ -58,8 +65,8 @@ if has_entry "plugin.yml"; then
     ok "plugin.yml exists"
     grep -Eq '^main:[[:space:]]*ru\.privateserver\.ksl\.KotlinScriptLoaderPlugin[[:space:]]*$' "$YAML" ||
       issue "plugin.yml main entry is missing or unexpected"
-    grep -Eq "^api-version:[[:space:]]*['\"]?1\.21" "$YAML" ||
-      issue "plugin.yml api-version does not appear to target 1.21"
+    grep -Eq "^api-version:[[:space:]]*[\x27\x22]?26\\.4(\\.1)?" "$YAML" ||
+      issue "plugin.yml api-version does not appear to target 26.4.1"
   fi
 else
   issue "plugin.yml missing"
