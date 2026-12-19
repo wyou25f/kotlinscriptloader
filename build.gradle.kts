@@ -282,6 +282,21 @@ val verifyShadowJar by tasks.registering {
     }
 }
 
+val paperIntegrationSourceSet = sourceSets.create("paperIntegration") {
+    java.srcDir("src/paperIntegration/java")
+    resources.srcDir("src/paperIntegration/resources")
+    compileClasspath += sourceSets.main.get().compileClasspath
+}
+
+tasks.register<org.gradle.jvm.tasks.Jar>("paperIntegrationPluginJar") {
+    group = "verification"
+    description = "Builds a tiny plugin that verifies KSL can enable on the legacy Paper runtime."
+    dependsOn(paperIntegrationSourceSet.classesTaskName)
+    from(paperIntegrationSourceSet.output)
+    archiveFileName.set("KSLCompatIntegration.jar")
+    destinationDirectory.set(layout.buildDirectory.dir("paper-integration"))
+}
+
 tasks.build {
     dependsOn(verifyShadowJar)
 }
