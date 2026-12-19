@@ -159,6 +159,13 @@ class KotlinScriptLoaderPlugin : JavaPlugin() {
     internal lateinit var customEnchantManager: KSLCustomEnchantManager
         private set
 
+    internal fun requireCustomEnchantManager(): KSLCustomEnchantManager {
+        check(::customEnchantManager.isInitialized) {
+            "Custom enchantments require NamespacedKey, PersistentDataContainer and EquipmentSlot APIs, which are unavailable on this server."
+        }
+        return customEnchantManager
+    }
+
     lateinit var libraryRegistry: KSLLibraryRegistry
         private set
 
@@ -590,7 +597,15 @@ class KotlinScriptLoaderPlugin : JavaPlugin() {
         effectManager = KSLEffectManager(this)
         entityManager = KSLEntityManager(this)
         entityManager.register()
-        customEnchantManager = KSLCustomEnchantManager(this).also { it.register() }
+        if (
+            KSLServerCompatibility.classAvailable("org.bukkit.NamespacedKey") &&
+            KSLServerCompatibility.classAvailable("org.bukkit.persistence.PersistentDataType") &&
+            KSLServerCompatibility.classAvailable("org.bukkit.inventory.EquipmentSlot")
+        ) {
+            customEnchantManager = KSLCustomEnchantManager(this).also { it.register() }
+        } else {
+            logger.warning("[KSL Compatibility] Custom enchantments are disabled because this server does not expose the required Bukkit APIs.")
+        }
         libraryRegistry = KSLLibraryRegistry(this)
         setupIntegrations()
         discord = KSLDiscordHook(this).takeIf { it.channels().isNotEmpty() }
