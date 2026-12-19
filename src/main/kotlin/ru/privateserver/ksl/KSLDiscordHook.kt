@@ -191,6 +191,7 @@ class KSLDiscordHook(private val plugin: KotlinScriptLoaderPlugin) {
         val connection = URL(url).openConnection() as HttpURLConnection
         try {
             connection.requestMethod = "POST"
+            connection.instanceFollowRedirects = false
             connection.connectTimeout = 5_000
             connection.readTimeout = 10_000
             connection.doOutput = true
