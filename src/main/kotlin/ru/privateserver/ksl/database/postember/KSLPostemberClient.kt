@@ -209,10 +209,9 @@ class KSLPostemberClient(
             while (true) {
                 val value = input.read()
                 if (value < 0) {
-                    if (bytes.size() == 0) throw EOFException(
-                        "PostemberDB closed the connection before completing its response"
+                    throw EOFException(
+                        "PostemberDB closed the connection before terminating the response line"
                     )
-                    break
                 }
                 consumed++
                 if (consumed > maximumBytes) throw IOException("PostemberDB response exceeds $maximumBytes bytes")
