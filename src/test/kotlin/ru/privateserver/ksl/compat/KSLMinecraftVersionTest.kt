@@ -42,22 +42,22 @@ class KSLMinecraftVersionTest {
 
     @Test
     fun `branch declares its own compatibility target`() {
-        assertEquals("mc-1.16.5-to-1.21.x", KSLCompatibilityTarget.TRACK_ID)
+        assertEquals("mc-1.16.5-java8-experimental", KSLCompatibilityTarget.TRACK_ID)
         assertEquals("1.16.5", KSLCompatibilityTarget.MINIMUM_MINECRAFT_VERSION)
-        assertEquals(16, KSLCompatibilityTarget.MINIMUM_JAVA_VERSION)
+        assertEquals(8, KSLCompatibilityTarget.MINIMUM_JAVA_VERSION)
         assertEquals("Paper 1.16.5", KSLCompatibilityTarget.COMPILE_API_BASELINE)
     }
 
     @Test
     fun `runtime guard accepts the compatibility baseline and newer servers`() {
-        assertTrue(KSLCompatibilityTarget.runtimeFailure(KSLMinecraftVersion.parse("1.16.5"), 16) == null)
-        assertTrue(KSLCompatibilityTarget.runtimeFailure(KSLMinecraftVersion(1, 99, 0), 16) == null)
+        assertTrue(KSLCompatibilityTarget.runtimeFailure(KSLMinecraftVersion.parse("1.16.5"), 8) == null)
+        assertTrue(KSLCompatibilityTarget.runtimeFailure(KSLMinecraftVersion(1, 99, 0), 8) == null)
     }
 
     @Test
     fun `runtime guard rejects older Minecraft and insufficient Java`() {
-        assertTrue(KSLCompatibilityTarget.runtimeFailure(KSLMinecraftVersion(1, 1, 0), 16) != null)
-        assertTrue(KSLCompatibilityTarget.runtimeFailure(KSLMinecraftVersion.parse("1.16.5"), 15) != null)
-        assertTrue(KSLCompatibilityTarget.runtimeFailure(null, 16) != null)
+        assertTrue(KSLCompatibilityTarget.runtimeFailure(KSLMinecraftVersion(1, 1, 0), 8) != null)
+        assertTrue(KSLCompatibilityTarget.runtimeFailure(KSLMinecraftVersion.parse("1.16.5"), 7) != null)
+        assertTrue(KSLCompatibilityTarget.runtimeFailure(null, 8) != null)
     }
 }
