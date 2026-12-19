@@ -1,15 +1,15 @@
-name: KSL Compatibility Build · Minecraft 1.16.5–1.21
-run-name: "KSL Compatibility Build · Minecraft 1.16.5–1.21 · ${{ github.sha }}"
+name: KSL Experimental Compatibility Build · Paper 1.16.5 · Java 8
+run-name: "KSL Experimental Java 8 build · ${{ github.sha }}"
 
 on:
   push:
-    branches: ['compat/mc-1.16.5-1.21']
+    branches: ['compat/mc-1.16.5-java8']
   pull_request:
     branches: ['compat/mc-1.16.5-1.21']
   workflow_dispatch:
 
 concurrency:
-  group: ksl-KSL-compat-1.16.5-1.21-${{ github.ref }}
+  group: ksl-experimental-mc-1.16.5-java8-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
