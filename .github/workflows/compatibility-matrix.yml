@@ -23,15 +23,36 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - branch: compat/mc-1.16.5-1.21
-            artifact_id: mc-1.16.5-1.21
-            label: Minecraft 1.16.5–1.21
-          - branch: compat/mc-1.18-plus
-            artifact_id: mc-1.18-plus
-            label: Minecraft 1.18+
           - branch: compat/mc-lts
             artifact_id: mc-lts
             label: Paper 1.21 LTS
+            java: '21'
+            build_family: modern
+          - branch: compat/mc-1.16.5-1.21
+            artifact_id: mc-1.16.5-1.21
+            label: Minecraft 1.16.5–1.21
+            java: '21'
+            build_family: modern
+          - branch: compat/mc-1.18-plus
+            artifact_id: mc-1.18-plus
+            label: Minecraft 1.18+
+            java: '21'
+            build_family: modern
+          - branch: compat/mc-26.4-plus-java25
+            artifact_id: mc-26.4-plus-java25
+            label: Minecraft 26.4+ · Java 25
+            java: '25'
+            build_family: java25
+          - branch: compat/mc-1.12.2-1.16.4-java11
+            artifact_id: mc-1.12.2-1.16.4-java11
+            label: Minecraft 1.12.2–1.16.4 · Java 11
+            java: '21'
+            build_family: legacy
+          - branch: compat/mc-1.8-1.11-java8
+            artifact_id: mc-1.8-1.11-java8
+            label: Minecraft 1.8–1.11 · Java 8
+            java: '21'
+            build_family: legacy
 
     steps:
       - name: Check out compatibility branch
@@ -40,13 +61,14 @@ jobs:
           ref: ${{ matrix.branch }}
           fetch-depth: 0
 
-      - name: Set up Java 21
+      - name: Set up target build JDK
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: ${{ matrix.java }}
 
       - name: Verify PowerShell availability
+        if: matrix.build_family != 'java25'
         shell: bash
         run: command -v pwsh >/dev/null
 
@@ -77,20 +99,47 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Diagnose compatibility build environment
+        if: matrix.build_family != 'java25'
         shell: pwsh
         run: ./build.ps1 -Task Diagnose
 
+      - name: Diagnose Java 25 compatibility environment
+        if: matrix.build_family == 'java25'
+        shell: bash
+        run: |
+          set -euo pipefail
+          java -version
+          bash -n build.sh scripts/*.sh
+
       - name: Run compatibility quality gate and tests
+        if: matrix.build_family != 'java25'
         shell: pwsh
         run: ./build.ps1 -Task Quality -NoDaemon -Detailed
 
+      - name: Run Java 25 compatibility quality gate and tests
+        if: matrix.build_family == 'java25'
+        shell: bash
+        run: bash ./gradlew --no-daemon clean test verifyShadowJar
+
       - name: Assemble compatibility JAR
+        if: matrix.build_family != 'java25'
         shell: pwsh
         run: ./build.ps1 -Task Package -NoDaemon
 
+      - name: Assemble Java 25 compatibility JAR
+        if: matrix.build_family == 'java25'
+        shell: bash
+        run: bash ./gradlew --no-daemon -PfatJar=true verifyShadowJar
+
       - name: Inspect compatibility JAR
+        if: matrix.build_family != 'java25'
         shell: pwsh
         run: ./scripts/Inspect-Jar.ps1
+
+      - name: Inspect Java 25 compatibility JAR
+        if: matrix.build_family == 'java25'
+        shell: bash
+        run: bash ./scripts/inspect-jar.sh
 
       - name: Upload compatibility diagnostics and JAR
         if: always()
@@ -104,6 +153,7 @@ jobs:
             build/reports/kover/
             build/reports/quality/
             build/reports/problems/
+            build/paper-integration/
             build/libs/*.jar
           if-no-files-found: warn
           retention-days: 30
