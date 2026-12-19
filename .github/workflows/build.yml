@@ -62,6 +62,27 @@ jobs:
         shell: pwsh
         run: ./build.ps1 -Task Package -NoDaemon
 
+      - name: Validate legacy Paper smoke-test script
+        shell: bash
+        run: bash -n scripts/test-legacy-paper.sh
+
+      - name: Build legacy Paper smoke-test plugin
+        shell: bash
+        run: ./gradlew --no-daemon paperIntegrationPluginJar
+
+      - name: Run real Paper 1.12.2 runtime smoke test
+        shell: bash
+        run: bash scripts/test-legacy-paper.sh
+
+      - name: Upload legacy Paper runtime diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: KSL-paper-1.12.2-runtime-${{ github.run_number }}-${{ github.sha }}
+          path: build/paper-integration/server-logs/
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Inspect plugin JAR
         shell: pwsh
         run: ./scripts/Inspect-Jar.ps1
