@@ -12,6 +12,7 @@ version = "1.2.1"
 repositories {
     mavenCentral()
     maven("https://repo.papermc.io/repository/maven-public/")
+    maven("https://repo.aikar.co/nexus/content/repositories/aikar/")
     maven("https://repo.extendedclip.com/releases/")
     maven("https://repo.essentialsx.net/releases/")
     maven("https://repo.codemc.io/repository/maven-public/")
@@ -23,7 +24,7 @@ val kotlinScriptingVersion = "2.0.21"
 
 // Paper downloads these dependencies into its library cache and exposes them to the plugin
 // classloader. Use -PfatJar for an offline/self-contained build.
-val fatJar = providers.gradleProperty("fatJar").map(String::toBoolean).getOrElse(false)
+val fatJar = providers.gradleProperty("fatJar").map(String::toBoolean).getOrElse(true)
 val kotlinLibraries = listOf(
     "org.jetbrains.kotlin:kotlin-stdlib:$kotlinScriptingVersion",
     "org.jetbrains.kotlin:kotlin-reflect:$kotlinScriptingVersion",
@@ -38,9 +39,10 @@ val kotlinLibraries = listOf(
 )
 
 dependencies {
-    compileOnly("com.destroystokyo.paper:paper-api:1.16.5-R0.1-SNAPSHOT")
-    // Paper 1.16.5 provides MiniMessage at runtime; declare its API for compilation.
-    compileOnly("net.kyori:adventure-text-minimessage:4.10.1") { isTransitive = false }
+    compileOnly("com.destroystokyo.paper:paper-api:1.12.2-R0.1-SNAPSHOT")
+    // Legacy Paper has no bundled Adventure API; package a compatible copy for KSL internals.
+    implementation("net.kyori:adventure-api:4.10.1")
+    implementation("net.kyori:adventure-text-minimessage:4.10.1")
     compileOnly("me.clip:placeholderapi:2.11.6")
     compileOnly("net.luckperms:api:5.5")
     compileOnly("net.essentialsx:EssentialsX:2.21.2") {
@@ -72,13 +74,12 @@ dependencies {
     // Embedded and relocated: no separate NBTAPI plugin is required.
     implementation("de.tr7zw:item-nbt-api:2.16.1")
 
-    testImplementation("com.destroystokyo.paper:paper-api:1.16.5-R0.1-SNAPSHOT")
-    testImplementation("net.kyori:adventure-text-minimessage:4.10.1") { isTransitive = false }
-    // Paper API snapshots mark some server-provided libraries as compile-only; MockBukkit tests need them at runtime.
+    testImplementation("com.destroystokyo.paper:paper-api:1.12.2-R0.1-SNAPSHOT")
+    testImplementation("net.kyori:adventure-text-minimessage:4.10.1")
     testImplementation("net.kyori:adventure-api:4.10.1")
     testImplementation("it.unimi.dsi:fastutil:8.5.12")
     testImplementation("org.junit.jupiter:junit-jupiter:5.11.4")
-    testImplementation("com.github.seeseemelk:MockBukkit-v1.16:1.5.2")
+    testImplementation("com.github.seeseemelk:MockBukkit:v1.12-c71ade896c-1")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.11.4")
     // The production artifact relies on Paper libraries; tests need Kotlin and scripting APIs
     // on both the test compilation and execution classpaths.
@@ -96,11 +97,12 @@ kotlin {
 }
 
 tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
-    compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_16)
+    compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11)
+    compilerOptions.freeCompilerArgs.add("-Xjdk-release=11")
 }
 
 tasks.withType<org.gradle.api.tasks.compile.JavaCompile>().configureEach {
-    options.release.set(16)
+    options.release.set(11)
 }
 
 // Resolve optional integration APIs against the modern CI JDK while keeping the
