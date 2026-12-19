@@ -4,16 +4,24 @@ run-name: "Publish KSL 1.2.1 · Minecraft 1.18+"
 on:
   push:
     branches: ['compat/mc-1.18-plus']
+  workflow_dispatch:
+    inputs:
+      confirm_publish:
+        description: "Explicitly approve attaching this compatibility JAR to release 1.2.1"
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: write
 
 concurrency:
   group: ksl-1.2.1-release-mc-1.18-plus
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   publish:
+    if: github.event_name == 'workflow_dispatch' && inputs.confirm_publish == true
     runs-on: ubuntu-latest
     steps:
       - name: Check out compatibility source
