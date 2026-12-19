@@ -2,8 +2,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-PAPER_VERSION="${PAPER_VERSION:-1.12.2}"
-JAVA_IMAGE="${JAVA_IMAGE:-java11}"
+PAPER_VERSION="${PAPER_VERSION:-1.8.8}"
+JAVA_IMAGE="${JAVA_IMAGE:-java8}"
 CONTAINER_NAME="ksl-paper-${PAPER_VERSION//./-}-integration"
 PLUGIN_DIR="$ROOT/build/paper-integration/plugins"
 SERVER_LOG_DIR="$ROOT/build/paper-integration/server-logs"
@@ -37,7 +37,7 @@ chmod -R ugo+rwX "$PLUGIN_DIR"
 echo "Pulling itzg/minecraft-server:$JAVA_IMAGE"
 docker pull "itzg/minecraft-server:$JAVA_IMAGE"
 
-echo "Starting Paper $PAPER_VERSION with Java 11"
+echo "Starting Paper $PAPER_VERSION with Java 8"
 docker run -d \
   --name "$CONTAINER_NAME" \
   -e EULA=TRUE \
@@ -79,4 +79,4 @@ if [[ "$result" != "PASS" ]]; then
 fi
 
 integration_passed=true
-echo "KSL successfully enabled on Paper $PAPER_VERSION with Java 11."
+echo "KSL successfully enabled on Paper $PAPER_VERSION with Java 8."
