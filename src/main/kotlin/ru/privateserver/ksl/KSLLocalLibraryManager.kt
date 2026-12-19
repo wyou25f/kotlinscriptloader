@@ -10,7 +10,6 @@ import java.io.File
 import java.io.PrintStream
 import java.net.URLClassLoader
 import java.security.MessageDigest
-import java.util.HexFormat
 
 /**
  * Discover only regular Kotlin sources physically contained in scripts/libs.
@@ -57,7 +56,7 @@ internal fun localLibrarySourceFingerprint(sources: List<File>, sourceFolder: Fi
     sources.sortedBy { it.relativeTo(sourceFolder).invariantSeparatorsPath }.map { source ->
         val relativePath = source.relativeTo(sourceFolder).invariantSeparatorsPath
         val digest = MessageDigest.getInstance("SHA-256").digest(source.readBytes())
-        "$relativePath:${HexFormat.of().formatHex(digest)}"
+        "$relativePath:${digest.joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }}"
     }
 
 /**
