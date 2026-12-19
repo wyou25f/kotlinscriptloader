@@ -90,6 +90,13 @@ class JsonExtensionsTest {
     }
 
     @Test
+    fun parserEnforcesConfiguredInputLength() {
+        val limits = KSLJsonLimits(maxInputLength = 8)
+        assertEquals(JsonPrimitive(1), parseJson("1", limits))
+        assertThrows(IllegalArgumentException::class.java) { parseJson("123456789", limits) }
+        assertThrows(IllegalArgumentException::class.java) { parseJsonCompatible("123456789", limits) }
+    }
+    @Test
     fun parserAndFormatterSupportCompactAndPrettyJson() {
         val parsed = parseJson("""{"name":"KSL","enabled":true}""")
         assertEquals("""{"name":"KSL","enabled":true}""", parsed.toJsonString())
