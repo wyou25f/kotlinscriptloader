@@ -367,7 +367,7 @@ fun BukkitScriptContext.customEnchant(
     id: String,
     configure: KSLCustomEnchantBuilder.() -> Unit
 ): KSLCustomEnchantment =
-    internalPlugin.customEnchantManager.register(scriptName, id, configure)
+    internalPlugin.requireCustomEnchantManager().register(scriptName, id, configure)
 
 /** Descriptive alias for customEnchant. */
 fun BukkitScriptContext.registerCustomEnchant(
