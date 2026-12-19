@@ -1,15 +1,15 @@
-name: KSL Compatibility Build · Minecraft 1.16.5–1.21
-run-name: "KSL Compatibility Build · Minecraft 1.16.5–1.21 · ${{ github.sha }}"
+name: KSL Compatibility Build · Minecraft 1.12.2–1.16.4 · Java 11
+run-name: "KSL Compatibility Build · Minecraft 1.12.2–1.16.4 · Java 11 · ${{ github.sha }}"
 
 on:
   push:
-    branches: ['compat/mc-1.16.5-1.21']
+    branches: ['compat/mc-1.12.2-1.16.4-java11']
   pull_request:
-    branches: ['compat/mc-1.16.5-1.21']
+    branches: ['compat/mc-1.12.2-1.16.4-java11']
   workflow_dispatch:
 
 concurrency:
-  group: ksl-KSL-compat-1.16.5-1.21-${{ github.ref }}
+  group: ksl-compat-1.12.2-java11-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -22,7 +22,7 @@ jobs:
       - name: Check out compatibility branch
         uses: actions/checkout@v4
 
-      - name: Set up build JDK 21
+      - name: Set up build JDK 21 (Java 11 bytecode)
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -47,7 +47,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: KSL-compat-1.16.5-1.21-diagnostics-${{ github.run_number }}-${{ github.sha }}
+          name: KSL-compat-1.12.2-java11-diagnostics-${{ github.run_number }}-${{ github.sha }}
           path: |
             build-reports/
             build/reports/tests/test/
@@ -69,7 +69,7 @@ jobs:
       - name: Upload compatibility JAR and checksum
         uses: actions/upload-artifact@v4
         with:
-          name: KSL-compat-1.16.5-1.21-${{ github.run_number }}-${{ github.sha }}
+          name: KSL-compat-1.12.2-java11-${{ github.run_number }}-${{ github.sha }}
           path: |
             build/libs/*.jar
             build-reports/jar-inspection.json
