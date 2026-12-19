@@ -67,7 +67,7 @@ dependencies {
         if (fatJar) implementation(coordinates) else compileOnly(coordinates)
     }
 
-    implementation("com.zaxxer:HikariCP:5.1.0")
+    implementation("com.zaxxer:HikariCP:4.0.3")
     implementation("org.xerial:sqlite-jdbc:3.46.1.3")
     implementation("org.tomlj:tomlj:1.1.1")
     implementation("org.mariadb.jdbc:mariadb-java-client:3.4.1")
