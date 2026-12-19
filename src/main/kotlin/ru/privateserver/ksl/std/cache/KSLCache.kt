@@ -1,18 +1,28 @@
 package ru.privateserver.ksl.std.cache
 
 import java.util.LinkedHashMap
+import java.util.PriorityQueue
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 
-/** A bounded, thread-safe LRU cache with optional time-to-live expiration. */
+/**
+ * A bounded, thread-safe LRU cache with optional time-to-live expiration.
+ *
+ * Expiration is maintained in insertion order because every entry uses the same TTL.
+ * This avoids scanning the full LRU map on every write while preserving monotonic-time checks.
+ */
 class KSLCache<K : Any, V : Any> @JvmOverloads constructor(
     private val maxEntries: Int = 1024,
     ttl: Long = 0,
     ttlUnit: TimeUnit = TimeUnit.MILLISECONDS
 ) {
-    private data class Entry<V>(val value: V, val expiresAtNanos: Long)
+    private data class Entry<V>(val value: V, val expiresAtNanos: Long, val generation: Long)
+    private data class Expiry<K>(val key: K, val generation: Long)
+
     private val ttlNanos: Long
     private val entries = object : LinkedHashMap<K, Entry<V>>(16, 0.75f, true) {}
+    private val expirations = PriorityQueue<Expiry<K>>(compareBy { it.generation })
+    private var generation = 0L
     private val hitCounter = AtomicLong()
     private val missCounter = AtomicLong()
     private val evictionCounter = AtomicLong()
@@ -27,9 +37,8 @@ class KSLCache<K : Any, V : Any> @JvmOverloads constructor(
 
     @Synchronized
     fun get(key: K): V? {
-        val entry = entries[key] ?: run { missCounter.incrementAndGet(); return null }
-        if (isExpired(entry)) {
-            entries.remove(key)
+        purgeExpired()
+        val entry = entries[key] ?: run {
             missCounter.incrementAndGet()
             return null
         }
@@ -39,8 +48,15 @@ class KSLCache<K : Any, V : Any> @JvmOverloads constructor(
 
     @Synchronized
     fun put(key: K, value: V): V? {
-        val previous = entries.put(key, Entry(value, expirationFromNow()))
-        evictExpired()
+        purgeExpired()
+        val previous = entries[key]
+        val nextGeneration = ++generation
+        val entry = Entry(value, expirationFromNow(), nextGeneration)
+        entries[key] = entry
+        if (ttlNanos > 0L) {
+            expirations.add(Expiry(key, nextGeneration))
+            compactExpiryQueueIfNeeded()
+        }
         while (entries.size > maxEntries) {
             val eldest = entries.entries.iterator()
             if (!eldest.hasNext()) break
@@ -48,17 +64,26 @@ class KSLCache<K : Any, V : Any> @JvmOverloads constructor(
             eldest.remove()
             evictionCounter.incrementAndGet()
         }
-        return previous?.takeUnless { isExpired(it) }?.value
+        return previous?.value
     }
 
     @Synchronized
-    fun remove(key: K): V? = entries.remove(key)?.takeUnless { isExpired(it) }?.value
+    fun remove(key: K): V? {
+        purgeExpired()
+        return entries.remove(key)?.value
+    }
 
     @Synchronized
-    fun clear() = entries.clear()
+    fun clear() {
+        entries.clear()
+        expirations.clear()
+    }
 
     @Synchronized
-    fun size(): Int { evictExpired(); return entries.size }
+    fun size(): Int {
+        purgeExpired()
+        return entries.size
+    }
 
     fun stats(): Stats = Stats(hitCounter.get(), missCounter.get(), evictionCounter.get(), size())
 
@@ -66,10 +91,33 @@ class KSLCache<K : Any, V : Any> @JvmOverloads constructor(
         val hitRate: Double get() = if (hits + misses == 0L) 0.0 else hits.toDouble() / (hits + misses)
     }
 
-    private fun expirationFromNow(): Long = if (ttlNanos == 0L) 0L else System.nanoTime() + ttlNanos
-    private fun isExpired(entry: Entry<V>): Boolean = entry.expiresAtNanos != 0L && System.nanoTime() - entry.expiresAtNanos >= 0L
-    private fun evictExpired() {
-        val iterator = entries.values.iterator()
-        while (iterator.hasNext()) if (isExpired(iterator.next())) iterator.remove()
+    private fun expirationFromNow(): Long =
+        if (ttlNanos == 0L) 0L else System.nanoTime() + ttlNanos
+
+    private fun isExpired(entry: Entry<V>): Boolean =
+        entry.expiresAtNanos != 0L && System.nanoTime() - entry.expiresAtNanos >= 0L
+
+    private fun purgeExpired() {
+        if (ttlNanos == 0L) return
+        while (true) {
+            val next = expirations.peek() ?: return
+            val current = entries[next.key]
+            if (current == null || current.generation != next.generation) {
+                expirations.poll()
+                continue
+            }
+            if (!isExpired(current)) return
+            expirations.poll()
+            entries.remove(next.key)
+        }
+    }
+
+    // Repeatedly replacing one hot key must not let stale expiry records grow without bound.
+    private fun compactExpiryQueueIfNeeded() {
+        if (expirations.size <= maxOf(64, entries.size * 4)) return
+        expirations.clear()
+        entries.forEach { (key, entry) ->
+            if (entry.expiresAtNanos != 0L) expirations.add(Expiry(key, entry.generation))
+        }
     }
 }
