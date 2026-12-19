@@ -2,8 +2,6 @@ name: Publish KSL 1.2.1 compatibility release asset
 run-name: "Publish KSL 1.2.1 · Minecraft 1.18+"
 
 on:
-  push:
-    branches: ['compat/mc-1.18-plus']
   workflow_dispatch:
     inputs:
       confirm_publish:
