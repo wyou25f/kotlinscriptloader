@@ -1,17 +1,26 @@
 package ru.privateserver.ksl
 
+import java.net.HttpURLConnection
 import java.net.URI
-import java.net.http.HttpClient
-import java.net.http.HttpRequest
-import java.net.http.HttpResponse
-import java.time.Duration
+import java.net.URL
+import java.nio.charset.StandardCharsets
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
 
-// Reject malformed or non-Discord URLs before they can fail an async send call.
+private object KSLDiscordExecutor {
+    val scheduler: ScheduledExecutorService = Executors.newScheduledThreadPool(2) { runnable ->
+        Thread(runnable, "KSL-Discord-Webhook").apply { isDaemon = true }
+    }
+}
+
+private data class KSLDiscordResponse(val statusCode: Int, val retryAfter: String?)
+
+/** Reject malformed or non-Discord URLs before they can fail an async send call. */
 internal fun isDiscordWebhookUrl(value: String): Boolean = try {
     val uri = URI(value)
-    val host = uri.host?.lowercase()
+    val host = uri.host?.toLowerCase(java.util.Locale.ROOT)
     uri.scheme.equals("https", ignoreCase = true) &&
         (host == "discord.com" || host == "discordapp.com") &&
         (uri.port == -1 || uri.port == 443) &&
@@ -33,7 +42,7 @@ internal fun jsonString(value: String): String {
             '\n' -> out.append("\\n")
             '\r' -> out.append("\\r")
             '\t' -> out.append("\\t")
-            else -> if (c < ' ') out.append(String.format("\\u%04x", c.code)) else out.append(c)
+            else -> if (c < ' ') out.append(String.format("\\u%04x", c.toInt())) else out.append(c)
         }
     }
     return out.append('"').toString()
@@ -54,10 +63,6 @@ class KSLDiscordHook(private val plugin: KotlinScriptLoaderPlugin) {
         const val NO_MENTIONS = ",\"allowed_mentions\":{\"parse\":[]}"
     }
 
-    private val client: HttpClient = HttpClient.newBuilder()
-        .connectTimeout(Duration.ofSeconds(5))
-        .build()
-
     private val webhooks: Map<String, String> = run {
         val section = plugin.config.getConfigurationSection("discord.webhooks") ?: return@run emptyMap()
         section.getKeys(false)
@@ -69,7 +74,6 @@ class KSLDiscordHook(private val plugin: KotlinScriptLoaderPlugin) {
 
     fun channels(): Set<String> = webhooks.keys
 
-    /** Concise aliases for integrations that use message/embed terminology. */
     fun sendMessage(channel: String, content: String, allowMentions: Boolean = false) =
         send(channel, content, allowMentions)
 
@@ -150,55 +154,75 @@ class KSLDiscordHook(private val plugin: KotlinScriptLoaderPlugin) {
     }
 
     // Webhook URLs contain secret tokens: never include URLs or request bodies in logs.
-    // Retries are chained asynchronously: never block HttpClient's completion thread with join().
     private fun post(channel: String, url: String, json: String, attempt: Int = 0): CompletableFuture<Boolean> {
-        val request = try {
-            HttpRequest.newBuilder()
-                .uri(URI.create(url))
-                .header("Content-Type", "application/json")
-                .header("User-Agent", "KotlinScriptLoader/${plugin.description.version}")
-                .POST(HttpRequest.BodyPublishers.ofString(json))
-                .timeout(Duration.ofSeconds(10))
-                .build()
-        } catch (ex: Exception) {
-            plugin.logger.warning("[Discord] ${KSLError.DISCORD_SEND_FAILED.tag} Некорректный webhook для канала '$channel': ${ex.javaClass.simpleName}")
-            return CompletableFuture.completedFuture(false)
-        }
+        val result = CompletableFuture<Boolean>()
+        KSLDiscordExecutor.scheduler.execute {
+            val response = try {
+                sendRequest(url, json)
+            } catch (error: Exception) {
+                if (attempt < MAX_RETRIES) {
+                    scheduleRetry(result, channel, url, json, attempt, backoffMillis(attempt))
+                } else {
+                    plugin.logger.warning("[Discord] ${KSLError.DISCORD_SEND_FAILED.tag} Ошибка отправки в канал '$channel': ${error.javaClass.simpleName}")
+                    result.complete(false)
+                }
+                return@execute
+            }
 
-        return client.sendAsync(request, HttpResponse.BodyHandlers.discarding()).handle { response, ex ->
             when {
-                ex != null && attempt < MAX_RETRIES -> retry(channel, url, json, attempt, backoffMillis(attempt))
-                ex != null -> {
-                    plugin.logger.warning("[Discord] ${KSLError.DISCORD_SEND_FAILED.tag} Ошибка отправки в канал '$channel': ${ex.javaClass.simpleName}")
-                    CompletableFuture.completedFuture(false)
-                }
-                response.statusCode() == 429 && attempt < MAX_RETRIES -> {
-                    val seconds = response.headers().firstValue("retry-after").orElse("1").toDoubleOrNull() ?: 1.0
+                response.statusCode == 429 && attempt < MAX_RETRIES -> {
+                    val seconds = response.retryAfter?.toDoubleOrNull() ?: 1.0
                     val delayMs = (seconds * 1000).toLong().coerceIn(100L, 10_000L)
-                    retry(channel, url, json, attempt, delayMs)
+                    scheduleRetry(result, channel, url, json, attempt, delayMs)
                 }
-                response.statusCode() in 500..599 && attempt < MAX_RETRIES ->
-                    retry(channel, url, json, attempt, backoffMillis(attempt))
-                response.statusCode() in 200..299 -> CompletableFuture.completedFuture(true)
+                response.statusCode in 500..599 && attempt < MAX_RETRIES ->
+                    scheduleRetry(result, channel, url, json, attempt, backoffMillis(attempt))
+                response.statusCode in 200..299 -> result.complete(true)
                 else -> {
-                    plugin.logger.warning("[Discord] ${KSLError.DISCORD_HTTP_ERROR.tag} HTTP ${response.statusCode()} при отправке в канал '$channel'")
-                    CompletableFuture.completedFuture(false)
+                    plugin.logger.warning("[Discord] ${KSLError.DISCORD_HTTP_ERROR.tag} HTTP ${response.statusCode} при отправке в канал '$channel'")
+                    result.complete(false)
                 }
             }
-        }.thenCompose { it }
+        }
+        return result
     }
 
-    private fun backoffMillis(attempt: Int): Long = (500L shl attempt.coerceIn(0, 4)).coerceAtMost(5_000L)
+    private fun sendRequest(url: String, json: String): KSLDiscordResponse {
+        val connection = URL(url).openConnection() as HttpURLConnection
+        try {
+            connection.requestMethod = "POST"
+            connection.connectTimeout = 5_000
+            connection.readTimeout = 10_000
+            connection.doOutput = true
+            connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            connection.setRequestProperty("User-Agent", "KotlinScriptLoader/${plugin.description.version}")
+            connection.outputStream.use { output ->
+                output.write(json.toByteArray(StandardCharsets.UTF_8))
+            }
+            return KSLDiscordResponse(
+                connection.responseCode,
+                connection.getHeaderField("Retry-After")
+            )
+        } finally {
+            connection.disconnect()
+        }
+    }
 
-    private fun retry(
+    private fun scheduleRetry(
+        result: CompletableFuture<Boolean>,
         channel: String,
         url: String,
         json: String,
         attempt: Int,
         delayMs: Long
-    ): CompletableFuture<Boolean> =
-        CompletableFuture.supplyAsync(
-            { post(channel, url, json, attempt + 1) },
-            CompletableFuture.delayedExecutor(delayMs, TimeUnit.MILLISECONDS)
-        ).thenCompose { it }
+    ) {
+        KSLDiscordExecutor.scheduler.schedule({
+            post(channel, url, json, attempt + 1).whenComplete { value, error ->
+                if (error != null) result.complete(false) else result.complete(value == true)
+            }
+        }, delayMs, TimeUnit.MILLISECONDS)
+    }
+
+    private fun backoffMillis(attempt: Int): Long =
+        (500L shl attempt.coerceIn(0, 4)).coerceAtMost(5_000L)
 }

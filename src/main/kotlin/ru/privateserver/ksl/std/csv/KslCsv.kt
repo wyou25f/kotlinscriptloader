@@ -3,6 +3,7 @@
 package ru.privateserver.ksl.std.csv
 
 import ru.privateserver.ksl.storage.KSLAtomicFileWriter
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.math.BigDecimal
@@ -660,7 +661,17 @@ object KslCsvFiles {
         // Read at most maxFileBytes + 1 bytes so the configured bound is enforced on
         // the actual data consumed, not only on an earlier filesystem metadata snapshot.
         val bytes = file.inputStream().use { input ->
-            input.readNBytes((maxFileBytes + 1L).toInt())
+            val output = ByteArrayOutputStream()
+            val buffer = ByteArray(8192)
+            val readLimit = maxFileBytes + 1L
+            var total = 0L
+            while (total < readLimit) {
+                val count = input.read(buffer, 0, minOf(buffer.size.toLong(), readLimit - total).toInt())
+                if (count < 0) break
+                output.write(buffer, 0, count)
+                total += count
+            }
+            output.toByteArray()
         }
         require(bytes.size.toLong() <= maxFileBytes) {
             "CSV file exceeds $maxFileBytes bytes"
