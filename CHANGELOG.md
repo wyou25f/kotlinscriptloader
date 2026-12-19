@@ -2,6 +2,11 @@
 
 ## 1.2.2 — development (not published)
 
+### Protocol correctness
+
+- PostEmberDB client now rejects EOF in the middle of a protocol line instead of accepting a truncated success response; added a socket-level regression test.
+
+
 ### Public API expansion — API v19
 
 - Added runtime-checked KSLTopic<T> and KSLServiceKey<T> contracts with reified Kotlin factories, typed subscribe/publish and typed service registration/lookup/removal. Existing string-based APIs remain available.
