@@ -41,7 +41,7 @@ object KSLRuntimeMonitor {
             nonHeapUsedBytes = nonHeap.used.coerceAtLeast(0L),
             processors = os.availableProcessors.coerceAtLeast(1),
             processCpuLoad = extended?.processCpuLoad?.takeIf { it >= 0.0 },
-            systemCpuLoad = extended?.cpuLoad?.takeIf { it >= 0.0 },
+            systemCpuLoad = extended?.systemCpuLoad?.takeIf { it >= 0.0 },
             systemLoadAverage = os.systemLoadAverage,
             liveThreads = threads.threadCount,
             daemonThreads = threads.daemonThreadCount,
