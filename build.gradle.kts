@@ -39,10 +39,11 @@ val kotlinLibraries = listOf(
 )
 
 dependencies {
-    compileOnly("com.destroystokyo.paper:paper-api:1.12.2-R0.1-SNAPSHOT")
-    // Legacy Paper has no bundled Adventure API; package a compatible copy for KSL internals.
+    compileOnly("com.destroystokyo.paper:paper-api:1.16.5-R0.1-SNAPSHOT")
+    // Compile against the latest API in the supported 1.x family; Java 11 bytecode is runtime-tested on 1.12.2.
     implementation("net.kyori:adventure-api:4.10.1")
     implementation("net.kyori:adventure-text-minimessage:4.10.1")
+    implementation("net.kyori:adventure-text-serializer-legacy:4.10.1")
     compileOnly("me.clip:placeholderapi:2.11.6")
     compileOnly("net.luckperms:api:5.5")
     compileOnly("net.essentialsx:EssentialsX:2.21.2") {
@@ -74,12 +75,13 @@ dependencies {
     // Embedded and relocated: no separate NBTAPI plugin is required.
     implementation("de.tr7zw:item-nbt-api:2.16.1")
 
-    testImplementation("com.destroystokyo.paper:paper-api:1.12.2-R0.1-SNAPSHOT")
+    testImplementation("com.destroystokyo.paper:paper-api:1.16.5-R0.1-SNAPSHOT")
     testImplementation("net.kyori:adventure-text-minimessage:4.10.1")
+    testImplementation("net.kyori:adventure-text-serializer-legacy:4.10.1")
     testImplementation("net.kyori:adventure-api:4.10.1")
     testImplementation("it.unimi.dsi:fastutil:8.5.12")
     testImplementation("org.junit.jupiter:junit-jupiter:5.11.4")
-    testImplementation("com.github.seeseemelk:MockBukkit:v1.12-c71ade896c-1")
+    testImplementation("com.github.seeseemelk:MockBukkit-v1.16:1.5.2")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.11.4")
     // The production artifact relies on Paper libraries; tests need Kotlin and scripting APIs
     // on both the test compilation and execution classpaths.
