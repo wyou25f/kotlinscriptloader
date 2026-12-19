@@ -83,13 +83,16 @@ async function branches(){
       "main":{kind:"Основная разработка",description:"Главная линия KSL: новые функции, API и актуальные релизы.",target:"Paper 1.21.1",java:"Java 21 · JVM 21",order:0},
       "compat/mc-1.16.5-1.21":{kind:"Совместимость",description:"Отдельная линия с API старого Paper. Минимальный байткод — JVM 16; фактическая версия Java зависит от версии сервера.",target:"Minecraft 1.16.5–1.21",java:"JVM bytecode 16",order:1},
       "compat/mc-1.18-plus":{kind:"Совместимость",description:"Линия на API Paper 1.18.2. Совместимость с более новыми версиями проверяется отдельной сборкой.",target:"Minecraft 1.18.2+ · проверяй CI",java:"JVM bytecode 17",order:2},
-      "compat/mc-26.4-plus-java25":{kind:"Совместимость",description:"Прототип отдельной линии на Paper 26.4.1+ и Java 25. Поддержка станет стабильной только после успешных тестов и проверки JAR.",target:"Minecraft 26.4.1+",java:"Java 25 · JVM bytecode 25",order:3}    };
+      "compat/mc-26.4-plus-java25":{kind:"Совместимость",description:"Прототип отдельной линии на Paper 26.4.1+ и Java 25. Поддержка станет стабильной только после успешных тестов и проверки JAR.",target:"Minecraft 26.4.1+",java:"Java 25 · JVM bytecode 25",order:3},
+      "compat/mc-lts":{kind:"LTS",description:"Поддерживаемая линия Paper 1.21.x с проверками на нескольких версиях Paper.",target:"Paper 1.21.1 и 1.21.11",java:"Java 21 · JVM bytecode 21",order:1},
+      "compat/mc-1.12.2-1.16.4-java11":{kind:"Legacy compatibility",description:"Экспериментальная обратная совместимость для старых серверов. Runtime smoke test выполняется на Paper 1.12.2.",target:"Paper 1.12.2–1.16.4",java:"Java 11 · JVM bytecode 11",order:4},
+      "compat/mc-1.8-1.11-java8":{kind:"Legacy compatibility",description:"Экспериментальная линия для старых серверов с отдельным Paper 1.8.8 smoke test.",target:"Paper 1.8–1.11",java:"Java 8 · JVM bytecode 8",order:5}    };
     const ordered=publicBranches.slice().sort((a,b)=>(info[a.name]?.order??99)-(info[b.name]?.order??99)||a.name.localeCompare(b.name));
     const card=b=>{
       const fallbackName=b.name.replace("compat/mc-","Minecraft ").replaceAll("-"," ");
       const d=info[b.name]||{kind:"Compatibility",description:"Отдельная линия совместимости. Точный диапазон Minecraft и требования Java указаны в README этой ветки.",target:fallbackName,java:"Проверь README и build.gradle.kts"};
       const build=builds[b.name],artifact=build&&build.artifact,sha=b.commit?.sha||"",path=b.name.split("/").map(encodeURIComponent).join("/");
-      const targetId=b.name==="main"?"build-main":b.name==="compat/mc-1.16.5-1.21"?"build-compat116":b.name==="compat/mc-1.18-plus"?"build-compat118":b.name==="compat/mc-26.4-plus-java25"?"build-compat264":"";
+      const targetId=b.name==="main"?"build-main":"build-"+b.name.replace(/[^a-z0-9]+/gi,"-").toLowerCase();
       const status=artifact?'<span class="branch-status is-ready">Сборка готова · #'+esc(build.run_number)+'</span>':build?'<span class="branch-status">Сборка найдена · артефакт недоступен</span>':'<span class="branch-status">Нет опубликованной сборки</span>';
       return '<article class="branch-card '+(b.name==="main"?"branch-card-primary":"")+'"><div class="branch-card-top"><span class="pill">'+(b.name==="main"?"MAIN · РЕКОМЕНДУЕТСЯ":d.kind.toUpperCase())+'</span>'+status+'</div><h3>'+esc(b.name)+'</h3><p>'+esc(d.description)+'</p><div class="branch-facts"><span><small>ЦЕЛЕВАЯ ВЕРСИЯ</small><b>'+esc(d.target)+'</b></span><span><small>JAVA / BYTECODE</small><b>'+esc(d.java)+'</b></span></div><div class="branch-card-meta">'+(sha?'<a href="'+GH+'/commit/'+esc(sha)+'" target="_blank" rel="noreferrer">Последний коммит '+sh(sha)+' ↗</a>':'<span>SHA коммита недоступен</span>')+(build?'<span>Сборка '+dt(build.created_at)+'</span>':'')+'</div><div class="branch-card-actions"><a class="btn '+(artifact?"primary":"")+'" href="'+(targetId?"./download.html#"+targetId:GH+"/tree/"+path)+'">'+(artifact?"Скачать сборку":"Подробнее о ветке")+' →</a><a class="btn" href="'+GH+'/tree/'+path+'" target="_blank" rel="noreferrer">Исходники ↗</a></div></article>';
     };
@@ -147,8 +150,8 @@ async function download(){
       '<section class="download-section"><div class="download-section-heading"><div><span class="eyebrow">LATEST CI BUILDS</span><h2>Последние тестовые сборки</h2><p class="download-muted">Свежие сборки веток из GitHub Actions. Для обычной установки предпочтителен стабильный релиз выше.</p></div></div><div class="download-build-grid">'+
       publicBranchNames.map(name=>{
         const title=name==="main"?"Основная ветка":name.replace("compat/mc-","Minecraft ");
-        const target=name==="main"?"Paper 1.21.1 · Java 21":name==="compat/mc-1.16.5-1.21"?"Minecraft 1.16.5–1.21 · JVM bytecode 16":name==="compat/mc-1.18-plus"?"Minecraft 1.18.2+ · JVM bytecode 17":name==="compat/mc-26.4-plus-java25"?"Paper 26.4.1+ · Java 25":"Compatibility branch · проверь README и CI";
-        const id=name==="main"?"build-main":name==="compat/mc-1.16.5-1.21"?"build-compat116":name==="compat/mc-1.18-plus"?"build-compat118":"build-"+name.replace(/[^a-z0-9]+/gi,"-").toLowerCase();
+        const target=name==="main"?"Paper 1.21.1 · Java 21":name==="compat/mc-lts"?"Paper 1.21.1 и 1.21.11 · Java 21":name==="compat/mc-1.16.5-1.21"?"Minecraft 1.16.5–1.21 · JVM bytecode 16":name==="compat/mc-1.18-plus"?"Minecraft 1.18.2+ · JVM bytecode 17":name==="compat/mc-26.4-plus-java25"?"Paper 26.4.1+ · Java 25":name==="compat/mc-1.12.2-1.16.4-java11"?"Paper 1.12.2–1.16.4 · Java 11":name==="compat/mc-1.8-1.11-java8"?"Paper 1.8–1.11 · Java 8":"Compatibility branch · проверь README и CI";
+        const id=name==="main"?"build-main":"build-"+name.replace(/[^a-z0-9]+/gi,"-").toLowerCase();
         return buildCard(name,title,target,id);
       }).join("")+
       '</div></section>'+
