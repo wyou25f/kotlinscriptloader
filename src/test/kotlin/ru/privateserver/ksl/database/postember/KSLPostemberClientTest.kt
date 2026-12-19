@@ -212,7 +212,7 @@ class KSLPostemberClientTest {
                     server.accept().use { socket ->
                         val reader = BufferedReader(InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8))
                         val output = socket.getOutputStream()
-                        output.write("PostemberDB/0.1 ready\\n".toByteArray(StandardCharsets.UTF_8))
+                        output.write("PostemberDB/0.1 ready\n".toByteArray(StandardCharsets.UTF_8))
                         output.flush()
                         assertEquals("INSERT INTO users VALUES (1, 'Ada')", reader.readLine())
                         // A valid-looking success payload without its line terminator is incomplete.
