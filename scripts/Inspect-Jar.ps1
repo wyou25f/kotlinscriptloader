@@ -75,8 +75,9 @@ try {
         "ru/privateserver/ksl/std/csv/KslCsvIssue.class",
         "ru/privateserver/ksl/std/csv/KslCsvValidationResult.class",
         "ru/privateserver/ksl/std/csv/KslCsvNormalizationResult.class",
-        "ru/privateserver/ksl/std/csv/KslCsvKt.class",
+        "ru/privateserver/ksl/std/csv/KslCsvKt.class"
     )
+    $Required = @($Required | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
     foreach ($Entry in $Required) {
         if ($Archive.GetEntry($Entry)) { Write-Host "[OK] $Entry" -ForegroundColor Green }
         else { Write-Host "[FAIL] $Entry" -ForegroundColor Red; $Issues.Add("Required entry missing: $Entry") }
