@@ -19,7 +19,7 @@ object KSLFiles {
     @JvmStatic
     fun resolve(root: Path, relativePath: String): Path {
         require(relativePath.isNotBlank()) { "relativePath must not be blank" }
-        val input = relativePath.replace('\\\\', '/')
+        val input = relativePath.replace('\\', '/')
         require(!input.startsWith("/") && !Regex("^[A-Za-z]:").containsMatchIn(input)) { "Absolute paths are not allowed" }
         val base = root.toAbsolutePath().normalize()
         require(Files.exists(base, LinkOption.NOFOLLOW_LINKS)) { "Root directory does not exist" }
