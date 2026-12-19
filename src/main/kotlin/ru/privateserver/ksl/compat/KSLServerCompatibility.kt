@@ -131,6 +131,7 @@ object KSLServerCompatibility {
 object KSLCompatibilityTarget {
     const val TRACK_ID: String = "mc-1.12.2-to-1.16.4"
     const val MINIMUM_MINECRAFT_VERSION: String = "1.12.2"
+    const val MAXIMUM_MINECRAFT_VERSION: String = "1.16.4"
     const val MINIMUM_JAVA_VERSION: Int = 11
     const val COMPILE_API_BASELINE: String = "Paper 1.16.5 compile API; runtime minimum 1.12.2"
 
@@ -141,6 +142,11 @@ object KSLCompatibilityTarget {
             ?: return "Invalid KSL compatibility profile: $MINIMUM_MINECRAFT_VERSION"
         if (version < minimum) {
             return "This KSL build requires Minecraft $MINIMUM_MINECRAFT_VERSION or newer; detected $version."
+        }
+        val maximum = KSLMinecraftVersion.parse(MAXIMUM_MINECRAFT_VERSION)
+            ?: return "Invalid KSL compatibility profile: $MAXIMUM_MINECRAFT_VERSION"
+        if (version > maximum) {
+            return "This KSL build supports Minecraft $MINIMUM_MINECRAFT_VERSION through $MAXIMUM_MINECRAFT_VERSION; detected $version."
         }
         if (javaFeature < MINIMUM_JAVA_VERSION) {
             return "This KSL build requires Java $MINIMUM_JAVA_VERSION or newer; detected Java $javaFeature."
