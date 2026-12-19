@@ -4,7 +4,7 @@ updates:
     directory: /
     schedule:
       interval: weekly
-    open-pull-requests-limit: 8
+    open-pull-requests-limit: 3
     groups:
       kotlin-toolchain:
         patterns:
@@ -17,9 +17,12 @@ updates:
           - "org.postgresql:*"
           - "org.tomlj:*"
           - "de.tr7zw:*"
+    ignore:
+      - dependency-name: "io.papermc.paper:paper-api"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
-    open-pull-requests-limit: 8
+    open-pull-requests-limit: 3
