@@ -2,8 +2,13 @@ name: Publish KSL 1.2.1 compatibility release asset
 run-name: "Publish KSL 1.2.1 · Minecraft 1.16.5–1.21"
 
 on:
-  push:
-    branches: ['compat/mc-1.16.5-1.21']
+  workflow_dispatch:
+    inputs:
+      confirm_publish:
+        description: "Explicitly approve attaching this compatibility JAR to release 1.2.1"
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -14,6 +19,7 @@ concurrency:
 
 jobs:
   publish:
+    if: github.event_name == 'workflow_dispatch' && inputs.confirm_publish == true
     runs-on: ubuntu-latest
     steps:
       - name: Check out compatibility source
