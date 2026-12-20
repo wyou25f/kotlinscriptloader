@@ -19,8 +19,8 @@ $Java = Get-Command java -ErrorAction SilentlyContinue
 if (-not $Java) { Add-Check "Java executable" "FAIL" "java was not found on PATH" }
 else {
     $JavaOutput = (& java -version 2>&1 | Out-String)
-    if ($JavaOutput -match 'version "21\.') { Add-Check "Java 21" "OK" (($JavaOutput -split '\r?\n')[0].Trim()) }
-    else { Add-Check "Java 21" "FAIL" "Expected Java 21; detected: $($JavaOutput.Trim())" }
+    if ($JavaOutput -match 'version "25.') { Add-Check "Java 25" "OK" (($JavaOutput -split '\r?\n')[0].Trim()) }
+    else { Add-Check "Java 25" "FAIL" "Expected Java 25; detected: $($JavaOutput.Trim())" }
 }
 if ($env:JAVA_HOME -and (Test-Path $env:JAVA_HOME)) { Add-Check "JAVA_HOME" "OK" $env:JAVA_HOME }
 else { Add-Check "JAVA_HOME" "WARN" "Not set or path does not exist; Gradle may use PATH Java" }
