@@ -4,10 +4,10 @@
   "active": [
     {
       "branch": "main",
-      "minecraft": "Paper 1.21.1",
-      "serverJava": 21,
-      "buildJdk": 21,
-      "bytecode": 21,
+      "minecraft": "Paper 26.3",
+      "serverJava": 25,
+      "buildJdk": 25,
+      "bytecode": 25,
       "status": "active"
     },
     {
