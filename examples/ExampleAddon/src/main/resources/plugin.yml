@@ -1,5 +1,5 @@
 name: ExampleKSLAddon
 version: ${version}
 main: ru.example.ExampleAddonPlugin
-api-version: '1.21'
+api-version: '26.3'
 depend: [KotlinScriptLoader]
