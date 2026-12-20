@@ -209,6 +209,9 @@ class KotlinScriptLoaderPlugin : JavaPlugin() {
     private var sandboxDatabaseAllowlist: Set<String> = emptySet()
 
     private var maxListeners = 500
+    private var maxListenersGlobal = 10_000
+    // Guarded by listenerLock; caps aggregate registrations across all loaded scripts.
+    private var trackedListenerCount = 0
     private var maxTasks = 2000
     private var maxTasksGlobal = 20_000
     // Guarded by taskLock; prevents many individually valid scripts from exhausting heap together.
@@ -299,6 +302,7 @@ class KotlinScriptLoaderPlugin : JavaPlugin() {
         sandboxConsoleAllowlist = config.getStringList("security.sandbox-console-allowlist")
             .map { it.trim().lowercase() }.filter { it.isNotEmpty() }.toSet()
         maxListeners = config.getInt("security.limits.max-listeners-per-script", 500).coerceAtLeast(10)
+        maxListenersGlobal = config.getInt("security.limits.max-listeners-global", 10_000).coerceIn(100, 500_000)
         maxTasks = config.getInt("security.limits.max-tasks-per-script", 2000).coerceAtLeast(10)
         maxTasksGlobal = config.getInt("security.limits.max-tasks-global", 20_000).coerceIn(100, 1_000_000)
         taskFailureLimit = config.getInt("runtime.task-failure-limit", 3).coerceIn(1, 20)
@@ -478,6 +482,7 @@ class KotlinScriptLoaderPlugin : JavaPlugin() {
         }.onFailure { add("JVM snapshot unavailable: ${it::class.simpleName}: ${it.message}") }
 
         add("Bukkit tracked tasks: $trackedTaskCount/$maxTasksGlobal (per-script limit: $maxTasks)")
+        add("Bukkit tracked listeners: $trackedListenerCount/$maxListenersGlobal (per-script limit: $maxListeners)")
         add("DB queues: write=${runCatching { dbQueueSize() }.getOrDefault(-1)}, " +
             "read=${runCatching { dbQueryQueueSize() }.getOrDefault(-1)}")
         val generations = generationManager.snapshots()
@@ -530,7 +535,9 @@ class KotlinScriptLoaderPlugin : JavaPlugin() {
             if (activeTasks.isEmpty()) tasksByScript.remove(scriptId, activeTasks)
             activeTasks.size
         }
-        val listenerCount = synchronized(listenerLock) { listenersByScript[scriptId]?.size ?: 0 }
+        val (listenerCount, listenerGlobalCount) = synchronized(listenerLock) {
+            (listenersByScript[scriptId]?.size ?: 0) to trackedListenerCount
+        }
         val textPlaceholderCount = textPlaceholders.keys().count {
             textPlaceholders.ownerOf(it) == "script:$scriptId"
         }
@@ -1689,6 +1696,9 @@ class KotlinScriptLoaderPlugin : JavaPlugin() {
             val listeners = synchronized(listenerLock) {
                 listenersByScript.remove(scriptName)?.toList().orEmpty()
             }
+            synchronized(listenerLock) {
+                trackedListenerCount = (trackedListenerCount - listeners.size).coerceAtLeast(0)
+            }
             listeners.forEach { HandlerList.unregisterAll(it) }
         }.onFailure { logger.warning("[$scriptName] ${KSLError.SCRIPT_UNLOAD_PARTIAL.tag} Не удалось снять часть listener'ов: ${it.message}") }
 
@@ -2075,10 +2085,11 @@ class KotlinScriptLoaderPlugin : JavaPlugin() {
         // Keep the per-script limit check and registration atomic with unloadScript().
         val accepted = synchronized(listenerLock) {
             val listeners = listenersByScript.computeIfAbsent(scriptName) { mutableListOf() }
-            if (listeners.size >= maxListeners) {
+            if (!canTrackBukkitListener(listeners.size, trackedListenerCount, maxListeners, maxListenersGlobal)) {
                 false
             } else {
                 listeners.add(listener)
+                trackedListenerCount++
                 true
             }
         }
@@ -2086,7 +2097,7 @@ class KotlinScriptLoaderPlugin : JavaPlugin() {
             // The listener is already registered with Bukkit; take it back out.
             HandlerList.unregisterAll(listener)
             if (limitWarned.add("$scriptName|L")) {
-                logger.severe("[$scriptName] ${KSLError.SCRIPT_LIMIT_LISTENERS.tag} У скрипта уже $maxListeners обработчиков событий — новые отклоняются (security.limits.max-listeners-per-script)")
+                logger.severe("[$scriptName] ${KSLError.SCRIPT_LIMIT_LISTENERS.tag} Достигнут лимит обработчиков событий на скрипт или сервер (security.limits.max-listeners-per-script / max-listeners-global)")
             }
             return
         }
@@ -2103,7 +2114,7 @@ class KotlinScriptLoaderPlugin : JavaPlugin() {
     private fun releaseTrackedListener(scriptName: String, listener: Listener) {
         synchronized(listenerLock) {
             listenersByScript.computeIfPresent(scriptName) { _, listeners ->
-                listeners.remove(listener)
+                if (listeners.remove(listener)) trackedListenerCount = (trackedListenerCount - 1).coerceAtLeast(0)
                 if (listeners.isEmpty()) null else listeners
             }
         }
