@@ -1,6 +1,6 @@
 package ru.privateserver.ksl.std.item
 
-import be.seeseemelk.mockbukkit.MockBukkit
+import org.mockbukkit.mockbukkit.MockBukkit
 import net.kyori.adventure.text.Component
 import org.bukkit.Material
 import org.bukkit.NamespacedKey
