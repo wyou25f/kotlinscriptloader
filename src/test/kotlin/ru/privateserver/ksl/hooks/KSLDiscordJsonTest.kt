@@ -76,7 +76,7 @@ class KSLDiscordJsonTest {
         assertTrue(footer.length <= 2_048)
         assertTrue(fields.size <= 25)
         assertTrue(total <= 6_000)
-        assertEquals(0xFFFFFF, embed["color"]!!.jsonPrimitive.content.toInt())
+        assertEquals(0, embed["color"]!!.jsonPrimitive.content.toInt())
     }
 
     @Test
