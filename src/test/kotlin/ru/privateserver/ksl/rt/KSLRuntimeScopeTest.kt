@@ -103,33 +103,39 @@ class KSLRuntimeScopeTest {
 
     @Test
     fun `closing one child cancels only that childs submitted work`() {
-        val executor = ThreadPoolExecutor(2, 2, 0L, TimeUnit.MILLISECONDS, LinkedBlockingQueue())
+        val executor = ThreadPoolExecutor(1, 1, 0L, TimeUnit.MILLISECONDS, LinkedBlockingQueue())
         val parent = KSLRuntimeScope("plugin")
         val first = parent.childScope("plugin/first")
         val second = parent.childScope("plugin/second")
-        val firstStarted = CountDownLatch(1)
+        val blockerStarted = CountDownLatch(1)
+        val releaseBlocker = CountDownLatch(1)
 
         try {
-            val firstWork = first.submit(executor) {
-                firstStarted.countDown()
-                CountDownLatch(1).await()
-                "first"
+            executor.execute {
+                blockerStarted.countDown()
+                releaseBlocker.await()
             }
-            val secondWork = second.submit(executor) { "second" }
+            assertTrue(blockerStarted.await(2, TimeUnit.SECONDS))
 
-            assertTrue(firstStarted.await(2, TimeUnit.SECONDS))
+            val firstWork = first.submit(executor) { "first" }
+            val secondWork = second.submit(executor) { "second" }
+            assertEquals(2, executor.queue.size)
+
             first.close()
 
             assertTrue(firstWork.isCancelled)
-            assertEquals("second", secondWork.get(2, TimeUnit.SECONDS))
+            assertEquals(1, executor.queue.size)
             assertFalse(parent.isClosed)
             assertFalse(second.isClosed)
+
+            releaseBlocker.countDown()
+            assertEquals("second", secondWork.get(2, TimeUnit.SECONDS))
         } finally {
+            releaseBlocker.countDown()
             parent.close()
             executor.shutdownNow()
         }
     }
-
     @Test
     fun `child cleanup failure does not block parent or sibling cleanup`() {
         val parent = KSLRuntimeScope("plugin")
