@@ -617,7 +617,7 @@ STD — это обычные Kotlin-функции и extension-функции.
 KSL уже предоставляет потокобезопасный LRU-кэш через runtime API. Он поддерживает ограничение размера, TTL по времени записи и последнего доступа, атомарные операции и статистику.
 
 ```kotlin
-val profiles = KSLCache<String, String>(
+val profiles = runtimeScope.lru<String, String>(
     maxSize = 2_000,
     expireAfter = Duration.ofMinutes(5)
 )
