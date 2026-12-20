@@ -63,6 +63,7 @@ internal class ScriptRunner(private val plugin: KotlinScriptLoaderPlugin) : KSLS
     private val pluginClassLoader = plugin::class.java.classLoader
     private val localLibraries = KSLLocalLibraryManager(plugin)
     private val compilationConfigCache = KSLCompilationConfigCache()
+    private val compileRequestTracker = KSLCompileRequestTracker()
     @Volatile private var activeCompilationEnvironmentStamp: String? = null
     @Suppress("DEPRECATION") // The legacy MXBean getter is available on Java 8 through current JDKs.
     private val automaticCompileCacheCapacity =
@@ -122,6 +123,7 @@ internal class ScriptRunner(private val plugin: KotlinScriptLoaderPlugin) : KSLS
     override fun compile(file: File): CompiledUnit {
         refreshCompileCacheBudget()
         val id = plugin.scriptId(file)
+        val compileRequest = compileRequestTracker.begin(id)
         val startedAt = System.nanoTime()
         fun elapsedMs() = (System.nanoTime() - startedAt) / 1_000_000
         var sourceStamp = ""
@@ -211,7 +213,9 @@ internal class ScriptRunner(private val plugin: KotlinScriptLoaderPlugin) : KSLS
                 is ResultWithDiagnostics.Success -> {
                     // Do not repopulate the cache with artifacts from a dependency
                     // environment that was replaced while this compilation was running.
-                    if (compilationConfigCacheEnvironmentMatches(environmentStamp)) {
+                    if (compileRequestTracker.isLatest(id, compileRequest) &&
+                        compilationConfigCacheEnvironmentMatches(environmentStamp)
+                    ) {
                         compiledCache.put(
                             cacheKey,
                             KSLCompileCacheValue(result.value, warnings, localLoader)
@@ -229,6 +233,8 @@ internal class ScriptRunner(private val plugin: KotlinScriptLoaderPlugin) : KSLS
             runCatching { pendingLibraryLease?.close() }
             pendingLibraryLease = null
             CompiledUnit(file, id, null, listOf("${file.name}: ${ex::class.simpleName}: ${ex.message}"), emptyList(), KSLError.SCRIPT_COMPILER_CRASH, ex, elapsedMs(), sourceStamp)
+        } finally {
+            compileRequestTracker.finish(id, compileRequest)
         }
     }
     override fun reportFailure(unit: CompiledUnit) {
