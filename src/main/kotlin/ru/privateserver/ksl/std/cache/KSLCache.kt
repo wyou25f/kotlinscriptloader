@@ -111,6 +111,11 @@ class KSLCache<K : Any, V : Any> @JvmOverloads constructor(
                 expirations.poll()
                 continue
             }
+            val current = entries[next.key] ?: run {
+                expirations.poll()
+                generations.remove(next.key)
+                continue
+            }
             if (!isExpired(current)) return
             expirations.poll()
             entries.remove(next.key)
