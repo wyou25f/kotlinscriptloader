@@ -162,7 +162,7 @@ class KSLRetiredClassLoadersTest {
         val retired = KSLRetiredClassLoaders()
         try {
             java.io.File(directory, "generation.marker").writeText("generated")
-            val loader = KSLLocalLibraryClassLoader(directory, null)
+            val loader = KSLLocalLibraryClassLoader(directory, ClassLoader.getPlatformClassLoader())
 
             retired.acquire("script", loader)
             retired.retire(loader)
