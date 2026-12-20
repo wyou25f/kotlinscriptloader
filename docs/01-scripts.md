@@ -608,18 +608,18 @@ STD — это обычные Kotlin-функции и extension-функции.
 | std.toml | TOML codec и typed map helpers |
 | std.security | SHA-256, PBKDF2, HMAC, токены, Base64 |
 | std.validation | валидаторы и накопление ошибок |
-| std.cache | потокобезопасный LRU-кэш с ограничением размера и TTL |
 | std.collections | безопасные операции и преобразования коллекций |
 | std.files | файловые операции с проверкой путей и границ |
 | std.concurrent | ограниченный worker pool с backpressure и управляемым shutdown |
 
 ### Cache
 
+KSL уже предоставляет потокобезопасный LRU-кэш через runtime API. Он поддерживает ограничение размера, TTL по времени записи и последнего доступа, атомарные операции и статистику.
+
 ```kotlin
 val profiles = KSLCache<String, String>(
-    maxEntries = 2_000,
-    ttl = 5,
-    ttlUnit = TimeUnit.MINUTES
+    maxSize = 2_000,
+    expireAfter = Duration.ofMinutes(5)
 )
 
 profiles.put(player.uniqueId.toString(), player.name)
@@ -627,7 +627,7 @@ val cached = profiles.get(player.uniqueId.toString())
 val stats = profiles.stats()
 ```
 
-Кэш потокобезопасен, ограничивает количество записей и использует LRU-вытеснение. TTL отсчитывается монотонными часами; значение TTL `0` отключает истечение. Не помещайте в кэш изменяемые Bukkit-объекты для доступа из worker-потоков.
+Для кэшей, принадлежащих скрипту или аддону, используйте `runtimeScope.lru(...)`: scope очистит кэш при завершении своего жизненного цикла. Не передавайте изменяемые Bukkit-объекты в фоновые потоки.
 
 ### Concurrent
 
