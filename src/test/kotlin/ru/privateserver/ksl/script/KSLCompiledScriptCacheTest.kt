@@ -124,4 +124,25 @@ class KSLCompiledScriptCacheTest {
         assertFalse(tracker.isLatest("temporary-script", request))
     }
 
+    @Test
+    fun `stale request cannot execute a cache mutation`() {
+        val tracker = KSLCompileRequestTracker()
+        val older = tracker.begin("script")
+        tracker.begin("script")
+        var mutations = 0
+
+        assertFalse(tracker.runIfLatest("script", older) { mutations++ })
+        assertEquals(0, mutations)
+    }
+
+    @Test
+    fun `latest request mutation is serialized and accepted`() {
+        val tracker = KSLCompileRequestTracker()
+        val request = tracker.begin("script")
+        var mutations = 0
+
+        assertTrue(tracker.runIfLatest("script", request) { mutations++ })
+        assertEquals(1, mutations)
+    }
+
 }
