@@ -100,10 +100,10 @@ security:
     # который регистрирует их в цикле или внутри события.
     max-listeners-per-script: 500
     # Общий предел обработчиков событий Bukkit для всех скриптов.
-    max-listeners-global: 10000
+    max-listeners-global: 5000
     max-tasks-per-script: 2000
     # Общий предел задач Bukkit для всех скриптов, чтобы множество скриптов не исчерпало память суммарно.
-    max-tasks-global: 20000
+    max-tasks-global: 5000
 
 # Как KSL сообщает о проблемах в скриптах.
 logging:
