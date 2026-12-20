@@ -20,7 +20,7 @@ class KSLCacheTest {
     @Test fun expiresEntriesUsingMonotonicTime() {
         val cache = KSLCache<String, String>(4, 10, TimeUnit.MILLISECONDS)
         cache.put("key", "value")
-        Thread.sleep(300)
+        Thread.sleep(30)
         assertNull(cache.get("key"))
         assertEquals(0, cache.size())
     }
@@ -30,9 +30,9 @@ class KSLCacheTest {
         cache.put("key", "old")
         Thread.sleep(300)
         cache.put("key", "new")
-        Thread.sleep(60)
+        Thread.sleep(300)
         assertEquals("new", cache.get("key"))
-        Thread.sleep(60)
+        Thread.sleep(300)
         assertNull(cache.get("key"))
     }
 
@@ -42,7 +42,7 @@ class KSLCacheTest {
         repeat(20) { cache.put("hot", it + 2) }
         Thread.sleep(250)
         assertEquals(21, cache.get("hot"))
-        Thread.sleep(30)
+        Thread.sleep(300)
         assertNull(cache.get("hot"))
     }
 
@@ -51,7 +51,7 @@ class KSLCacheTest {
         cache.put("expires", 1)
         Thread.sleep(350)
         cache.put("live", 2)
-        Thread.sleep(35)
+        Thread.sleep(350)
         assertEquals(2, cache.get("live"))
         cache.put("new", 3)
         assertNull(cache.get("expires"))
