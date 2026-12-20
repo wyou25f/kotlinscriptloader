@@ -98,7 +98,7 @@ class KotlinScriptLoaderPlugin : JavaPlugin() {
     // from turning sustained traffic into unbounded heap growth.
     val dbExecutor = java.util.concurrent.ThreadPoolExecutor(
         1, 1, 0L, java.util.concurrent.TimeUnit.MILLISECONDS,
-        java.util.concurrent.LinkedBlockingQueue<Runnable>(10_000)
+        java.util.concurrent.LinkedBlockingQueue<Runnable>(2_048)
     ) { runnable -> Thread(runnable, "KSL-DB-Writer").apply { isDaemon = true }.also { dbThread = it } }
 
     // Read queries use a separate bounded pool so slow reads do not block ordered writes.
@@ -110,7 +110,7 @@ class KotlinScriptLoaderPlugin : JavaPlugin() {
     fun dbQueueSize(): Int = dbExecutor.queue.size
     fun dbQueryQueueSize(): Int = dbQueryExecutor.queue.size
 
-    private val dbQueueWarnAt = 5_000 // Shared with the read-only health snapshot below.
+    private val dbQueueWarnAt = 1_024 // Shared with the read-only health snapshot below.
     private val dbQueuePressureMonitor = KSLQueuePressureMonitor(warningAt = dbQueueWarnAt)
 
     @Volatile
@@ -209,11 +209,11 @@ class KotlinScriptLoaderPlugin : JavaPlugin() {
     private var sandboxDatabaseAllowlist: Set<String> = emptySet()
 
     private var maxListeners = 500
-    private var maxListenersGlobal = 10_000
+    private var maxListenersGlobal = 5_000
     // Guarded by listenerLock; caps aggregate registrations across all loaded scripts.
     private var trackedListenerCount = 0
     private var maxTasks = 2000
-    private var maxTasksGlobal = 20_000
+    private var maxTasksGlobal = 5_000
     // Guarded by taskLock; prevents many individually valid scripts from exhausting heap together.
     private var trackedTaskCount = 0
     var taskFailureLimit: Int = 3
@@ -302,9 +302,9 @@ class KotlinScriptLoaderPlugin : JavaPlugin() {
         sandboxConsoleAllowlist = config.getStringList("security.sandbox-console-allowlist")
             .map { it.trim().lowercase() }.filter { it.isNotEmpty() }.toSet()
         maxListeners = config.getInt("security.limits.max-listeners-per-script", 500).coerceAtLeast(10)
-        maxListenersGlobal = config.getInt("security.limits.max-listeners-global", 10_000).coerceIn(100, 500_000)
+        maxListenersGlobal = config.getInt("security.limits.max-listeners-global", 5_000).coerceIn(100, 500_000)
         maxTasks = config.getInt("security.limits.max-tasks-per-script", 2000).coerceAtLeast(10)
-        maxTasksGlobal = config.getInt("security.limits.max-tasks-global", 20_000).coerceIn(100, 1_000_000)
+        maxTasksGlobal = config.getInt("security.limits.max-tasks-global", 5_000).coerceIn(100, 1_000_000)
         taskFailureLimit = config.getInt("runtime.task-failure-limit", 3).coerceIn(1, 20)
     }
 
