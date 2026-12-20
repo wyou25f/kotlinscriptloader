@@ -616,13 +616,13 @@ STD — это обычные Kotlin-функции и extension-функции.
 ### Cache
 
 ```kotlin
-val profiles = KSLCache<String, ProfileView>(
+val profiles = KSLCache<String, String>(
     maxEntries = 2_000,
     ttl = 5,
     ttlUnit = TimeUnit.MINUTES
 )
 
-profiles.put(player.uniqueId.toString(), ProfileView(player.name, 5))
+profiles.put(player.uniqueId.toString(), player.name)
 val cached = profiles.get(player.uniqueId.toString())
 val stats = profiles.stats()
 ```
@@ -636,8 +636,9 @@ val workers = runtimeScope.own(
     KSLBoundedExecutor(threads = 2, queueCapacity = 64)
 )
 
+val playerId = player.uniqueId
 workers.submit {
-    readExternalData()
+    loadProfileName(playerId)
 }.thenAccept { result ->
     runSync {
         Bukkit.getPlayer(playerId)?.sendMessage(result)
