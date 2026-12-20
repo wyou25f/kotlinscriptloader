@@ -1,5 +1,5 @@
 plugins {
-    kotlin("jvm") version "2.0.21"
+    kotlin("jvm") version "2.5.0"
 }
 
 group = "example.addon"
@@ -15,9 +15,9 @@ val kslJar = providers.gradleProperty("kslJar")
 
 dependencies {
     compileOnly(files(kslJar))
-    compileOnly("io.papermc.paper:paper-api:1.21.1-R0.1-SNAPSHOT")
+    compileOnly("io.papermc.paper:paper-api:26.3.build.277-stable")
 }
 
 kotlin {
-    jvmToolchain(21)
+    jvmToolchain(25)
 }
