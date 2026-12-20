@@ -7,7 +7,7 @@ package ru.privateserver.ksl.api
  * read this metadata instead of maintaining a second, divergent import list.
  */
 const val KSL_SCRIPT_FILE_EXTENSION: String = "kts"
-const val KSL_SCRIPT_JVM_TARGET: String = "16"
+const val KSL_SCRIPT_JVM_TARGET: String = "11"
 const val KSL_SCRIPT_CONTEXT_CLASS: String = "ru.privateserver.ksl.BukkitScriptContext"
 
 /** Imports available to every KSL script without an explicit import statement. */
@@ -73,6 +73,7 @@ val KSL_SCRIPT_DEFAULT_IMPORTS: List<String> = listOf(
     "ru.privateserver.ksl.std.world.*",
     "ru.privateserver.ksl.std.json.*",
     "ru.privateserver.ksl.std.csv.*",
+    "ru.privateserver.ksl.std.concurrent.*",
     "ru.privateserver.ksl.std.security.*",
     "ru.privateserver.ksl.std.validation.*",
     "ru.privateserver.ksl.std.toml.*",
