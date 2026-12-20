@@ -114,8 +114,8 @@ val reportJob = reportScope.own(
 
 ### Требования
 
-- Paper 1.21.1 — целевая версия из README;
-- Java 21;
+- Paper 26.3 — целевая версия из README;
+- Java 25;
 - JAR KSL, соответствующий серверу;
 - доступ к папке plugins и консоли.
 
