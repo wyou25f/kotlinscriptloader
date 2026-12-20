@@ -2,6 +2,18 @@
 
 ## 1.2.2 — development (not published)
 
+### Platform modernization and runtime stability
+
+- Main profile is now Paper 26.3 with Java 25; Gradle 9.9.4, Kotlin 2.5.0 and Shadow 9.6.1 are aligned with the modern toolchain.
+- Discord webhook delivery now validates Discord HTTPS endpoints, suppresses mentions by default, bounds payloads and queued work, retries transient failures and disables redirects to protect webhook credentials.
+- Added bounded STD concurrency primitives and expanded default imports for cache, collections, files and concurrency helpers.
+- Added global Bukkit task and listener admission limits (5,000 each by default) alongside existing per-script limits; stale task tracking is pruned from diagnostics.
+- Reduced default database executor queue capacities to 2,048 and compile-cache recommendations to reduce retained compiler state on smaller heaps.
+- The KSL doctor diagnostic now reports heap, Metaspace, loaded-script and compile-cache usage; runtime diagnostics expose tracked tasks and listeners.
+- Classloader generations and generated local-library output are released when their final live script lease ends.
+- Memory figures are diagnostic snapshots, not a 500 MB guarantee. A representative 100-script soak/load benchmark and post-reload retention measurements are still required before publishing memory targets.
+
+
 ### Protocol correctness
 
 - PostEmberDB client now rejects EOF in the middle of a protocol line instead of accepting a truncated success response; added a socket-level regression test.
