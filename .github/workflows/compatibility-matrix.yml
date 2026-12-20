@@ -72,7 +72,7 @@ jobs:
       - name: Check out compatibility branch
         uses: actions/checkout@v4
         with:
-          ref: ${{ matrix.branch }}
+          ref: ${{ matrix.branch == 'main' && github.event_name == 'pull_request' && github.event.pull_request.head.ref || matrix.branch }}
           fetch-depth: 0
 
       - name: Set up target build JDK
