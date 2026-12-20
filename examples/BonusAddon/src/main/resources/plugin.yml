@@ -1,6 +1,6 @@
 name: BonusAddon
 version: ${version}
 main: ru.example.bonus.BonusAddonPlugin
-api-version: '1.21'
+api-version: '26.3'
 depend: [KotlinScriptLoader]
 softdepend: [ExampleAddon]

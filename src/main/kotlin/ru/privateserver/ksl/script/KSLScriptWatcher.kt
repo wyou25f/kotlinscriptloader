@@ -23,6 +23,8 @@ class KSLScriptWatcher(private val plugin: KotlinScriptLoaderPlugin) {
     private companion object {
         // Editors save in several steps; wait until the file has been quiet for this long.
         const val QUIET_MS = 500L
+        // Avoid flooding the compile executor and main-thread scheduler after bulk file operations.
+        const val MAX_RELOADS_PER_TICK = 16
     }
 
     private val pending = ConcurrentHashMap<String, Long>()
@@ -161,6 +163,7 @@ class KSLScriptWatcher(private val plugin: KotlinScriptLoaderPlugin) {
         val ready = pending.entries
             .filter { now - it.value >= QUIET_MS }
             .sortedBy { it.key }
+            .take(MAX_RELOADS_PER_TICK)
         ready.forEach { entry ->
             val id = entry.key
             // Do not erase a newer event recorded while this flush snapshot was being built.

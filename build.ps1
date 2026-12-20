@@ -52,15 +52,15 @@ if (-not $SkipPreflight) {
             Stop-Build "JAVA_HOME does not contain a Java executable: $JavaExecutable"
         }
     } elseif (-not (Get-Command java -ErrorAction SilentlyContinue)) {
-        Stop-Build "Java 21 is required, but java was not found on PATH."
+        Stop-Build "Java 25 is required, but java was not found on PATH."
     }
     $JavaOutput = (& $JavaExecutable -version 2>&1 | Out-String)
     $JavaExitCode = $LASTEXITCODE
     if ($JavaExitCode -ne 0) {
         Stop-Build "Could not execute Java: $JavaExecutable"
     }
-    if ($JavaOutput -notmatch '(?i)(version\s+"21(?:\.|")|openjdk\s+21(?:\s|$))') {
-        Stop-Build "KSL requires Java 21. Detected: $($JavaOutput.Trim())"
+    if ($JavaOutput -notmatch '(?i)(version\s+"25(?:\.|")|openjdk\s+25(?:\s|$))') {
+        Stop-Build "KSL requires Java 25. Detected: $($JavaOutput.Trim())"
     }
 }
 

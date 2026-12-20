@@ -1,6 +1,6 @@
 # Instructions for AI coding agents
 
-This repository is KotlinScriptLoader (KSL), a Kotlin .kts script loader for Paper 1.21.1 / Java 21.
+This repository is KotlinScriptLoader (KSL), a Kotlin .kts script loader for Paper 26.3 / Java 25.
 
 ## Documentation
 

@@ -2,7 +2,7 @@
 
 **Путь от первого .kts до полноценных игровых систем**
 
-Целевая среда, указанная в README текущего проекта: Paper 1.21.1 и Java 21. Для других версий проверяйте совместимость JAR и Paper API.
+Целевая среда основной ветки KSL: Paper 26.3 и Java 25. Для предыдущих поколений Minecraft используйте отдельные compatibility-профили. Для других версий проверяйте совместимость JAR и Paper API.
 
 ## Как читать эту книгу
 
@@ -114,8 +114,8 @@ val reportJob = reportScope.own(
 
 ### Требования
 
-- Paper 1.21.1 — целевая версия из README;
-- Java 21;
+- Paper 26.3 — целевая версия из README;
+- Java 25;
 - JAR KSL, соответствующий серверу;
 - доступ к папке plugins и консоли.
 
@@ -608,6 +608,45 @@ STD — это обычные Kotlin-функции и extension-функции.
 | std.toml | TOML codec и typed map helpers |
 | std.security | SHA-256, PBKDF2, HMAC, токены, Base64 |
 | std.validation | валидаторы и накопление ошибок |
+| std.collections | безопасные операции и преобразования коллекций |
+| std.files | файловые операции с проверкой путей и границ |
+| std.concurrent | ограниченный worker pool с backpressure и управляемым shutdown |
+
+### Cache
+
+KSL уже предоставляет потокобезопасный LRU-кэш через runtime API. Он поддерживает ограничение размера, TTL по времени записи и последнего доступа, атомарные операции и статистику.
+
+```kotlin
+val profiles = runtimeScope.lru<String, String>(
+    maxSize = 2_000,
+    expireAfter = Duration.ofMinutes(5)
+)
+
+profiles.put(player.uniqueId.toString(), player.name)
+val cached = profiles.get(player.uniqueId.toString())
+val stats = profiles.stats()
+```
+
+Для кэшей, принадлежащих скрипту или аддону, используйте `runtimeScope.lru(...)`: scope очистит кэш при завершении своего жизненного цикла. Не передавайте изменяемые Bukkit-объекты в фоновые потоки.
+
+### Concurrent
+
+```kotlin
+val workers = runtimeScope.own(
+    KSLBoundedExecutor(threads = 2, queueCapacity = 64)
+)
+
+val playerId = player.uniqueId
+workers.submit {
+    loadProfileName(playerId)
+}.thenAccept { result ->
+    runSync {
+        Bukkit.getPlayer(playerId)?.sendMessage(result)
+    }
+}
+```
+
+Очередь имеет фиксированный предел: при перегрузке `submit` возвращает Future, завершившийся с `RejectedExecutionException`, а `execute` возвращает `false`. Закрытие runtime scope вызывает `close()` и прекращает приём новых задач. Не вызывайте Bukkit/Paper API из worker-потоков; передавайте туда только обычные данные и возвращайтесь на главный поток для игровых изменений.
 
 ### Text
 

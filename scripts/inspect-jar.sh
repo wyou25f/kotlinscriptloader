@@ -58,8 +58,8 @@ if has_entry "plugin.yml"; then
     ok "plugin.yml exists"
     grep -Eq '^main:[[:space:]]*ru\.privateserver\.ksl\.KotlinScriptLoaderPlugin[[:space:]]*$' "$YAML" ||
       issue "plugin.yml main entry is missing or unexpected"
-    grep -Eq "^api-version:[[:space:]]*['\"]?1\.21" "$YAML" ||
-      issue "plugin.yml api-version does not appear to target 1.21"
+    grep -Eq "^api-version:[[:space:]]*['\"]?(1\.21|26\.3)" "$YAML" ||
+      issue "plugin.yml api-version does not match supported main targets (1.21 or 26.3)"
   fi
 else
   issue "plugin.yml missing"

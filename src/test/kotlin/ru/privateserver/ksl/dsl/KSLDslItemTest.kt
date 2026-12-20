@@ -1,6 +1,6 @@
 package ru.privateserver.ksl.dsl
 
-import be.seeseemelk.mockbukkit.MockBukkit
+import org.mockbukkit.mockbukkit.MockBukkit
 import org.bukkit.Material
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals

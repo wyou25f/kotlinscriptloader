@@ -23,11 +23,18 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
+      max-parallel: 2
       matrix:
         include:
+          - branch: main
+            artifact_id: main-paper-26.3
+            label: Paper 26.3 · Java 25
+            java: '25'
+            target_major: 69
+            build_family: modern
           - branch: compat/mc-lts
             artifact_id: mc-lts
-            label: Paper 1.21 LTS
+            label: Paper 1.21 LTS · Java 21
             java: '21'
             target_major: 65
             build_family: modern
@@ -66,7 +73,7 @@ jobs:
       - name: Check out compatibility branch
         uses: actions/checkout@v4
         with:
-          ref: ${{ matrix.branch }}
+          ref: ${{ matrix.branch == 'main' && github.event_name == 'pull_request' && github.event.pull_request.head.ref || matrix.branch }}
           fetch-depth: 0
 
       - name: Set up target build JDK

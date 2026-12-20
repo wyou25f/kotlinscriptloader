@@ -98,4 +98,51 @@ class KSLCompiledScriptCacheTest {
         assertEquals(1, cache.clear())
         assertEquals(0, cache.stats().size)
     }
+    @Test
+    fun `older in-flight compile cannot overwrite newer request eligibility`() {
+        val tracker = KSLCompileRequestTracker()
+        val older = tracker.begin("same-script")
+        val newer = tracker.begin("same-script")
+
+        assertFalse(tracker.isLatest("same-script", older))
+        assertTrue(tracker.isLatest("same-script", newer))
+
+        tracker.finish("same-script", older)
+        assertTrue(tracker.isLatest("same-script", newer), "finishing an older request must not clear the newer token")
+
+        tracker.finish("same-script", newer)
+        assertFalse(tracker.isLatest("same-script", newer))
+    }
+
+    @Test
+    fun `finishing latest request releases per-script tracking state`() {
+        val tracker = KSLCompileRequestTracker()
+        val request = tracker.begin("temporary-script")
+
+        assertTrue(tracker.isLatest("temporary-script", request))
+        tracker.finish("temporary-script", request)
+        assertFalse(tracker.isLatest("temporary-script", request))
+    }
+
+    @Test
+    fun `stale request cannot execute a cache mutation`() {
+        val tracker = KSLCompileRequestTracker()
+        val older = tracker.begin("script")
+        tracker.begin("script")
+        var mutations = 0
+
+        assertFalse(tracker.runIfLatest("script", older) { mutations++ })
+        assertEquals(0, mutations)
+    }
+
+    @Test
+    fun `latest request mutation is serialized and accepted`() {
+        val tracker = KSLCompileRequestTracker()
+        val request = tracker.begin("script")
+        var mutations = 0
+
+        assertTrue(tracker.runIfLatest("script", request) { mutations++ })
+        assertEquals(1, mutations)
+    }
+
 }

@@ -23,12 +23,12 @@ The class-file target and the Java version required by the Minecraft server are 
 
 | Branch | Compile API baseline | KSL bytecode | Build JDK | Runtime verification |
 |---|---|---:|---:|---|
-| `main` | Paper 1.21.1 | 21 | 21 | Paper 1.21.1 NBT integration |
+| `main` | Paper 26.3 | 25 | 25 | Paper 26.3 NBT integration |
 | `compat/mc-lts` | Paper 1.21.1 | 21 | 21 | Paper 1.21.1 and 1.21.11 NBT integration |
 | `compat/mc-1.16.5-1.21` | Paper 1.16.5 | 16 | 21 | Unit/quality build and JAR inspection |
 | `compat/mc-1.18-plus` | Paper 1.18.2 | 17 | 21 | Unit/quality build and JAR inspection |
 
-The LTS label is KSL's own maintenance policy, not an official Minecraft or Paper guarantee. KSL currently validates Paper 1.21.1 and 1.21.11 on Java 21.
+The LTS label is KSL's own maintenance policy, not an official Minecraft or Paper guarantee. KSL keeps the 1.21.x line on Java 21 while `main` moves forward to Paper 26.3 on Java 25.
 
 ## Requested tracks under investigation
 

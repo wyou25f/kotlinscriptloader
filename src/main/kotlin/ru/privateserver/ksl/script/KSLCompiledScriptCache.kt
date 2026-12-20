@@ -107,3 +107,32 @@ internal class KSLCompiledScriptCache<V : Any>(initialMaxSize: Int) {
     @Synchronized
     fun stats(): KSLCompileCacheStats = KSLCompileCacheStats(hits, misses, evictions, entries.size, maxSize)
 }
+
+/**
+ * Tracks the newest in-flight compile per script. Cache mutations are performed under the
+ * same lock as request registration so a newer request cannot race a stale cache write.
+ */
+internal class KSLCompileRequestTracker {
+    private val lock = Any()
+    private var sequence = 0L
+    private val latest = HashMap<String, Long>()
+
+    fun begin(scriptId: String): Long = synchronized(lock) {
+        require(scriptId.isNotBlank()) { "scriptId must not be blank" }
+        (++sequence).also { latest[scriptId] = it }
+    }
+
+    fun isLatest(scriptId: String, request: Long): Boolean = synchronized(lock) {
+        latest[scriptId] == request
+    }
+
+    fun runIfLatest(scriptId: String, request: Long, action: () -> Unit): Boolean = synchronized(lock) {
+        if (latest[scriptId] != request) return@synchronized false
+        action()
+        true
+    }
+
+    fun finish(scriptId: String, request: Long) {
+        synchronized(lock) { latest.remove(scriptId, request) }
+    }
+}

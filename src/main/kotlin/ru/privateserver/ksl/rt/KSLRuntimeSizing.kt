@@ -79,10 +79,10 @@ internal object KSLRuntimeSizing {
     fun recommendedCompileCacheEntries(maxHeapBytes: Long, physicalMemoryBytes: Long): Int {
         val memoryBudget = effectiveMemoryLimitBytes(maxHeapBytes, physicalMemoryBytes)
         return when {
-            memoryBudget <= 2L * GIB -> 32
-            memoryBudget <= 4L * GIB -> 64
-            memoryBudget <= 8L * GIB -> 96
-            else -> 128
+            memoryBudget <= 2L * GIB -> 16
+            memoryBudget <= 4L * GIB -> 24
+            memoryBudget <= 8L * GIB -> 32
+            else -> 48
         }
     }
 }

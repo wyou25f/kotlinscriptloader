@@ -7,6 +7,7 @@ import ru.privateserver.ksl.script.KSLScriptEngineBackend
 import ru.privateserver.ksl.script.KSLCompilationConfigCache
 import ru.privateserver.ksl.script.KSLCompileCacheStats
 import ru.privateserver.ksl.script.KSLCompileCacheValue
+import ru.privateserver.ksl.script.KSLCompileRequestTracker
 
 import ru.privateserver.ksl.script.KSLCompileCacheKey
 import ru.privateserver.ksl.script.KSLCompiledScriptCache
@@ -63,6 +64,7 @@ internal class ScriptRunner(private val plugin: KotlinScriptLoaderPlugin) : KSLS
     private val pluginClassLoader = plugin::class.java.classLoader
     private val localLibraries = KSLLocalLibraryManager(plugin)
     private val compilationConfigCache = KSLCompilationConfigCache()
+    private val compileRequestTracker = KSLCompileRequestTracker()
     @Volatile private var activeCompilationEnvironmentStamp: String? = null
     @Suppress("DEPRECATION") // The legacy MXBean getter is available on Java 8 through current JDKs.
     private val automaticCompileCacheCapacity =
@@ -122,6 +124,7 @@ internal class ScriptRunner(private val plugin: KotlinScriptLoaderPlugin) : KSLS
     override fun compile(file: File): CompiledUnit {
         refreshCompileCacheBudget()
         val id = plugin.scriptId(file)
+        val compileRequest = compileRequestTracker.begin(id)
         val startedAt = System.nanoTime()
         fun elapsedMs() = (System.nanoTime() - startedAt) / 1_000_000
         var sourceStamp = ""
@@ -184,7 +187,10 @@ internal class ScriptRunner(private val plugin: KotlinScriptLoaderPlugin) : KSLS
                     )
                 }
             }
-            compiledCache.invalidateScript(id)
+            // An older request must not evict an entry already produced by a newer request.
+            compileRequestTracker.runIfLatest(id, compileRequest) {
+                compiledCache.invalidateScript(id)
+            }
             val compile = {
                 plugin.withCompilePermit { runBlocking { scriptCompiler(sourceText.toScriptSource(file.absolutePath), compilationConfig) } }
             }
@@ -211,11 +217,13 @@ internal class ScriptRunner(private val plugin: KotlinScriptLoaderPlugin) : KSLS
                 is ResultWithDiagnostics.Success -> {
                     // Do not repopulate the cache with artifacts from a dependency
                     // environment that was replaced while this compilation was running.
-                    if (compilationConfigCacheEnvironmentMatches(environmentStamp)) {
-                        compiledCache.put(
-                            cacheKey,
-                            KSLCompileCacheValue(result.value, warnings, localLoader)
-                        )
+                    compileRequestTracker.runIfLatest(id, compileRequest) {
+                        if (compilationConfigCacheEnvironmentMatches(environmentStamp)) {
+                            compiledCache.put(
+                                cacheKey,
+                                KSLCompileCacheValue(result.value, warnings, localLoader)
+                            )
+                        }
                     }
                     val leaseForUnit = pendingLibraryLease
                     pendingLibraryLease = null
@@ -229,6 +237,8 @@ internal class ScriptRunner(private val plugin: KotlinScriptLoaderPlugin) : KSLS
             runCatching { pendingLibraryLease?.close() }
             pendingLibraryLease = null
             CompiledUnit(file, id, null, listOf("${file.name}: ${ex::class.simpleName}: ${ex.message}"), emptyList(), KSLError.SCRIPT_COMPILER_CRASH, ex, elapsedMs(), sourceStamp)
+        } finally {
+            compileRequestTracker.finish(id, compileRequest)
         }
     }
     override fun reportFailure(unit: CompiledUnit) {

@@ -27,7 +27,11 @@ internal class KSLAddonClassLoader(
                 parent.loadClass(name)
             } catch (_: ClassNotFoundException) {
                 delegates.firstNotNullOfOrNull { delegate ->
-                    runCatching { delegate.loadClass(name) }.getOrNull()
+                    try {
+                        delegate.loadClass(name)
+                    } catch (_: ClassNotFoundException) {
+                        null
+                    }
                 } ?: throw ClassNotFoundException(name)
             }
 

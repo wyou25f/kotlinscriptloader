@@ -241,6 +241,40 @@ class KSLWorkSchedulerTest {
     }
 
     @Test
+    fun `completed handle does not retain its script callback`() {
+        val scheduler = KSLWorkScheduler(workers = 1, queueCapacity = 4)
+        val done = CountDownLatch(1)
+        try {
+            val handle = scheduler.submitHandle("callback-release") { done.countDown() }
+            assertTrue(done.await(2, TimeUnit.SECONDS))
+            handle.completion.get(2, TimeUnit.SECONDS)
+
+            val callbackOwner = handle.javaClass.declaredFields
+                .asSequence()
+                .filter { field -> field.type.name.contains("Function1") }
+                .mapNotNull { field ->
+                    field.isAccessible = true
+                    val closure = field.get(handle) ?: return@mapNotNull null
+                    closure.javaClass.declaredFields
+                        .firstOrNull { it.type.name.contains("KSLWorkScheduler\$Record") }
+                        ?.let { recordField ->
+                            recordField.isAccessible = true
+                            recordField.get(closure)
+                        }
+                }
+                .firstOrNull()
+
+            assertTrue(callbackOwner != null, "handle should retain its lightweight task record")
+            val actionField = callbackOwner!!.javaClass.getDeclaredField("action")
+            actionField.isAccessible = true
+            assertEquals(null, actionField.get(callbackOwner), "terminal records must release user callbacks")
+            assertEquals(KSLWorkState.SUCCEEDED, handle.info()?.state)
+        } finally {
+            scheduler.close()
+        }
+    }
+
+    @Test
     fun `delayed worker handle exposes completion and result state`() {
         val scheduler = KSLWorkScheduler(workers = 1, queueCapacity = 4)
         val ran = AtomicBoolean(false)

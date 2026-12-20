@@ -35,10 +35,10 @@ add_check "OK" "Operating system" "$(uname -srm 2>/dev/null || printf 'unknown')
 if command -v java >/dev/null 2>&1 || [[ -n "${JAVA_HOME:-}" ]]; then
   if JAVA_BIN="$(ksl_java_executable 2>/dev/null)"; then
     if JAVA_MAJOR="$(ksl_java_major "$JAVA_BIN" 2>/dev/null)"; then
-      if [[ "$JAVA_MAJOR" == "21" ]]; then
-        add_check "OK" "Java 21" "$JAVA_BIN"
+      if [[ "$JAVA_MAJOR" == "25" ]]; then
+        add_check "OK" "Java 25" "$JAVA_BIN"
       else
-        add_check "FAIL" "Java 21" "Expected Java 21; detected Java $JAVA_MAJOR ($JAVA_BIN)"
+        add_check "FAIL" "Java 25" "Expected Java 25; detected Java $JAVA_MAJOR ($JAVA_BIN)"
       fi
     else
       add_check "FAIL" "Java executable" "Could not determine the Java version"

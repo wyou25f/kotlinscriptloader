@@ -48,12 +48,12 @@ ksl_java_major() {
   fi
 }
 
-ksl_check_java_21() {
+ksl_check_java_25() {
   local java_bin major
   java_bin="$(ksl_java_executable)"
   major="$(ksl_java_major "$java_bin")"
-  [[ "$major" == "21" ]] || ksl_die "KSL requires Java 21; detected Java $major at $java_bin"
-  printf 'Java 21: %s\n' "$java_bin"
+  [[ "$major" == "25" ]] || ksl_die "KSL requires Java 25; detected Java $major at $java_bin"
+  printf 'Java 25: %s\n' "$java_bin"
 }
 
 ksl_project_version() {

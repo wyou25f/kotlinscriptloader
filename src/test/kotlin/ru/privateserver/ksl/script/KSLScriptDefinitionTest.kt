@@ -150,6 +150,22 @@ class KSLScriptDefinitionTest {
 
 
     @Test
+    fun `bounded executor is available through standard imports`() {
+        val source = """
+            val workers = KSLBoundedExecutor(threads = 1, queueCapacity = 8)
+            val answer = workers.submit { 42 }
+            workers.close()
+        """.trimIndent()
+        val result = runBlocking {
+            JvmScriptCompiler()(source.toScriptSource("std_cache_concurrency.kts"), KSLScriptCompilationConfiguration)
+        }
+        assertTrue(
+            result is ResultWithDiagnostics.Success,
+            "The bounded executor should be available from STD imports: " +
+                (result as? ResultWithDiagnostics.Failure)?.reports?.joinToString("; ") { it.message }
+        )
+    }
+    @Test
     fun `script and addon logger DSL compile in KSL scripts`() {
         val source = """
             val scriptLog = scriptLogger("economy") {
@@ -182,12 +198,13 @@ class KSLScriptDefinitionTest {
 
         assertEquals(KSL_SCRIPT_FILE_EXTENSION, definition.fileExtension)
         assertEquals(KSLScriptCompilationConfiguration::class, definition.compilationConfiguration)
-        assertEquals("21", KSL_SCRIPT_JVM_TARGET)
+        assertEquals("25", KSL_SCRIPT_JVM_TARGET)
         assertEquals(BukkitScriptContext::class.java.name, KSL_SCRIPT_CONTEXT_CLASS)
         assertTrue("ru.privateserver.ksl.dsl.*" in KSL_SCRIPT_DEFAULT_IMPORTS)
         assertTrue("ru.privateserver.ksl.nbt.*" in KSL_SCRIPT_DEFAULT_IMPORTS)
         assertTrue("ru.privateserver.ksl.schem.*" in KSL_SCRIPT_DEFAULT_IMPORTS)
         assertTrue("ru.privateserver.ksl.std.csv.*" in KSL_SCRIPT_DEFAULT_IMPORTS)
+        assertTrue("ru.privateserver.ksl.std.concurrent.*" in KSL_SCRIPT_DEFAULT_IMPORTS)
         assertTrue("ru.privateserver.ksl.api.*" in KSL_SCRIPT_DEFAULT_IMPORTS)
         assertTrue("org.bukkit.entity.*" in KSL_SCRIPT_DEFAULT_IMPORTS)
         assertTrue("org.bukkit.Sound" in KSL_SCRIPT_DEFAULT_IMPORTS)

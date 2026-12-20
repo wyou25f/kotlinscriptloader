@@ -1,6 +1,6 @@
 # KotlinScriptLoader (KSL)
 
-KotlinScriptLoader is a Kotlin scripting plugin for **Paper 1.21.1** and **Java 21**. It lets server owners build server-side features in Kotlin `.kts` files, reload scripts without restarting the server, and extend KSL through a public API and addons.
+KotlinScriptLoader is a Kotlin scripting plugin for **Paper 26.3** and **Java 25**. It lets server owners build server-side features in Kotlin `.kts` files, reload scripts without restarting the server, and extend KSL through a public API and addons.
 
 ## Highlights
 
@@ -15,13 +15,13 @@ KotlinScriptLoader is a Kotlin scripting plugin for **Paper 1.21.1** and **Java 
 
 ## Requirements
 
-- Paper 1.21.1
-- Java 21
+- Paper 26.3
+- Java 25
 - PowerShell 7+ for the repository's build scripts
 
 ## Installation
 
-1. Install Java 21 and Paper 1.21.1.
+1. Install Java 25 and Paper 26.3 for the main compatibility profile. For older Minecraft versions, use the matching compatibility branch and JAR.
 2. Place the KSL plugin JAR in the server's `plugins/` directory.
 3. Start the server once. KSL creates its data directory, configuration, locale files, and script directory.
 4. Add `.kts` files to `plugins/KotlinScriptLoader/scripts/`.
@@ -86,7 +86,7 @@ The multi-page KotlinScriptLoader website is in [`website/`](website/). It inclu
 
 ## Build and test
 
-The repository uses JDK 21. Native Bash tools are available for Linux and macOS; PowerShell 7+ remains supported on Windows:
+The main branch builds with JDK 25. Native Bash tools are available for Linux and macOS; PowerShell 7+ remains supported on Windows:
 
 ```bash
 ./build.sh -Task Build

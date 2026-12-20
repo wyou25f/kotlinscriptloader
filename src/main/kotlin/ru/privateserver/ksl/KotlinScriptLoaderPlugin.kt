@@ -98,19 +98,19 @@ class KotlinScriptLoaderPlugin : JavaPlugin() {
     // from turning sustained traffic into unbounded heap growth.
     val dbExecutor = java.util.concurrent.ThreadPoolExecutor(
         1, 1, 0L, java.util.concurrent.TimeUnit.MILLISECONDS,
-        java.util.concurrent.LinkedBlockingQueue<Runnable>(10_000)
+        java.util.concurrent.LinkedBlockingQueue<Runnable>(2_048)
     ) { runnable -> Thread(runnable, "KSL-DB-Writer").apply { isDaemon = true }.also { dbThread = it } }
 
     // Read queries use a separate bounded pool so slow reads do not block ordered writes.
     val dbQueryExecutor = java.util.concurrent.ThreadPoolExecutor(
         4, 4, 0L, java.util.concurrent.TimeUnit.MILLISECONDS,
-        java.util.concurrent.LinkedBlockingQueue<Runnable>(10_000)
+        java.util.concurrent.LinkedBlockingQueue<Runnable>(2_048)
     ) { runnable -> Thread(runnable, "KSL-DB-Reader").apply { isDaemon = true } }
 
     fun dbQueueSize(): Int = dbExecutor.queue.size
     fun dbQueryQueueSize(): Int = dbQueryExecutor.queue.size
 
-    private val dbQueueWarnAt = 5_000 // Shared with the read-only health snapshot below.
+    private val dbQueueWarnAt = 1_024 // Shared with the read-only health snapshot below.
     private val dbQueuePressureMonitor = KSLQueuePressureMonitor(warningAt = dbQueueWarnAt)
 
     @Volatile
@@ -209,7 +209,13 @@ class KotlinScriptLoaderPlugin : JavaPlugin() {
     private var sandboxDatabaseAllowlist: Set<String> = emptySet()
 
     private var maxListeners = 500
+    private var maxListenersGlobal = 5_000
+    // Guarded by listenerLock; caps aggregate registrations across all loaded scripts.
+    private var trackedListenerCount = 0
     private var maxTasks = 2000
+    private var maxTasksGlobal = 5_000
+    // Guarded by taskLock; prevents many individually valid scripts from exhausting heap together.
+    private var trackedTaskCount = 0
     var taskFailureLimit: Int = 3
         private set
     private val limitWarned = ConcurrentHashMap.newKeySet<String>()
@@ -296,7 +302,9 @@ class KotlinScriptLoaderPlugin : JavaPlugin() {
         sandboxConsoleAllowlist = config.getStringList("security.sandbox-console-allowlist")
             .map { it.trim().lowercase() }.filter { it.isNotEmpty() }.toSet()
         maxListeners = config.getInt("security.limits.max-listeners-per-script", 500).coerceAtLeast(10)
+        maxListenersGlobal = config.getInt("security.limits.max-listeners-global", 5_000).coerceIn(100, 500_000)
         maxTasks = config.getInt("security.limits.max-tasks-per-script", 2000).coerceAtLeast(10)
+        maxTasksGlobal = config.getInt("security.limits.max-tasks-global", 5_000).coerceIn(100, 1_000_000)
         taskFailureLimit = config.getInt("runtime.task-failure-limit", 3).coerceIn(1, 20)
     }
 
@@ -473,6 +481,8 @@ class KotlinScriptLoaderPlugin : JavaPlugin() {
                 "loadAverage=${snapshot.systemLoadAverage}, gcCount=${snapshot.gcCount}, gcTimeMs=${snapshot.gcTimeMillis}")
         }.onFailure { add("JVM snapshot unavailable: ${it::class.simpleName}: ${it.message}") }
 
+        add("Bukkit tracked tasks: $trackedTaskCount/$maxTasksGlobal (per-script limit: $maxTasks)")
+        add("Bukkit tracked listeners: $trackedListenerCount/$maxListenersGlobal (per-script limit: $maxListeners)")
         add("DB queues: write=${runCatching { dbQueueSize() }.getOrDefault(-1)}, " +
             "read=${runCatching { dbQueryQueueSize() }.getOrDefault(-1)}")
         val generations = generationManager.snapshots()
@@ -512,11 +522,18 @@ class KotlinScriptLoaderPlugin : JavaPlugin() {
 
     fun resourceSnapshot(scriptId: String): KSLResourceSnapshot {
         val activeTaskCount = synchronized(taskLock) {
-            val activeTasks = tasksByScript[scriptId]
-            activeTasks?.removeIf { taskId ->
+            val activeTasks = tasksByScript[scriptId] ?: return@synchronized 0
+            // A task can finish before its owner scope is closed. Prune both indexes so
+            // diagnostics never leave cleanup handles retaining the old script generation.
+            val staleTasks = activeTasks.filter { taskId ->
                 !Bukkit.getScheduler().isQueued(taskId) && !Bukkit.getScheduler().isCurrentlyRunning(taskId)
             }
-            activeTasks?.size ?: 0
+            staleTasks.forEach { taskId ->
+                if (activeTasks.remove(taskId)) trackedTaskCount = (trackedTaskCount - 1).coerceAtLeast(0)
+                runCatching { taskScopeCleanups.remove(taskId)?.close() }
+            }
+            if (activeTasks.isEmpty()) tasksByScript.remove(scriptId, activeTasks)
+            activeTasks.size
         }
         val listenerCount = synchronized(listenerLock) { listenersByScript[scriptId]?.size ?: 0 }
         val textPlaceholderCount = textPlaceholders.keys().count {
@@ -706,6 +723,7 @@ class KotlinScriptLoaderPlugin : JavaPlugin() {
         customEnchantManager = KSLCustomEnchantManager(this).also { it.register() }
         libraryRegistry = KSLLibraryRegistry(this)
         setupIntegrations()
+        discord?.shutdown()
         discord = KSLDiscordHook(this).takeIf { it.channels().isNotEmpty() }
         generateAutocompleteStub()
 
@@ -758,6 +776,8 @@ class KotlinScriptLoaderPlugin : JavaPlugin() {
         runCatching { mcpServer?.close() }
             .onFailure { logger.warning("[MCP] Failed to stop local endpoint cleanly: ${it::class.simpleName}") }
         mcpServer = null
+        discord?.shutdown()
+        discord = null
         runCatching { watchdogMonitor?.stop() }
         watchdogMonitor = null
         runCatching { scriptWatcher?.stop() }
@@ -1663,6 +1683,7 @@ class KotlinScriptLoaderPlugin : JavaPlugin() {
         runCatching {
             val (taskIds, cleanupHandles) = synchronized(taskLock) {
                 val ids = tasksByScript.remove(scriptName)?.toList().orEmpty()
+                trackedTaskCount = (trackedTaskCount - ids.size).coerceAtLeast(0)
                 ids to ids.mapNotNull { taskScopeCleanups.remove(it) }
             }
             cleanupHandles.forEach { it.close() }
@@ -1672,6 +1693,9 @@ class KotlinScriptLoaderPlugin : JavaPlugin() {
         runCatching {
             val listeners = synchronized(listenerLock) {
                 listenersByScript.remove(scriptName)?.toList().orEmpty()
+            }
+            synchronized(listenerLock) {
+                trackedListenerCount = (trackedListenerCount - listeners.size).coerceAtLeast(0)
             }
             listeners.forEach { HandlerList.unregisterAll(it) }
         }.onFailure { logger.warning("[$scriptName] ${KSLError.SCRIPT_UNLOAD_PARTIAL.tag} Не удалось снять часть listener'ов: ${it.message}") }
@@ -1752,6 +1776,7 @@ class KotlinScriptLoaderPlugin : JavaPlugin() {
         readSecurityConfig()
         initRuntimeWorkers()
         initCompileThreads()
+        discord?.shutdown()
         discord = KSLDiscordHook(this).takeIf { it.channels().isNotEmpty() }
         generateAutocompleteStub()
     }
@@ -1911,7 +1936,23 @@ class KotlinScriptLoaderPlugin : JavaPlugin() {
         val queued = dbQueueSize()
         val readQueued = dbQueryQueueSize()
         lines += DiagnosticLine("Очереди БД", queued < dbQueueWarnAt && readQueued < dbQueueWarnAt,
-            "запись: $queued, чтение: $readQueued (каждая очередь ограничена 10000 задачами)")
+            "запись: $queued/2048, чтение: $readQueued/2048")
+
+        val memoryBean = java.lang.management.ManagementFactory.getMemoryMXBean()
+        val heap = memoryBean.heapMemoryUsage
+        val heapUsedMiB = heap.used / (1024L * 1024L)
+        val heapMaxMiB = heap.max.coerceAtLeast(0L) / (1024L * 1024L)
+        val metaspace = java.lang.management.ManagementFactory.getMemoryPoolMXBeans()
+            .firstOrNull { it.name.contains("Metaspace", ignoreCase = true) }?.usage
+        val metaspaceMiB = metaspace?.used?.div(1024L * 1024L)
+        val compileCache = runCatching { compileCacheSnapshot() }.getOrNull()
+        val memoryDetail = buildString {
+            append("heap: ${heapUsedMiB} MiB / ${heapMaxMiB} MiB")
+            metaspaceMiB?.let { append(", Metaspace: ${it} MiB") }
+            append(", loaded scripts: ${liveScripts.size}")
+            compileCache?.let { append(", compile cache: ${it.size}/${it.maxSize}") }
+        }
+        lines += DiagnosticLine("Память JVM", heap.max <= 0L || heap.used < heap.max, memoryDetail)
 
         val commandOk = Bukkit.getCommandMap().getCommand("ksl") != null
         lines += DiagnosticLine("Команда /ksl", commandOk, if (commandOk) "зарегистрирована" else "не найдена в commandMap")
@@ -1971,7 +2012,7 @@ class KotlinScriptLoaderPlugin : JavaPlugin() {
             val ids = tasksByScript.computeIfAbsent(scriptName) { ConcurrentHashMap.newKeySet() }
             val stale = ids.filter { !scheduler.isQueued(it) && !scheduler.isCurrentlyRunning(it) }
             stale.forEach { staleId ->
-                ids.remove(staleId)
+                if (ids.remove(staleId)) trackedTaskCount = (trackedTaskCount - 1).coerceAtLeast(0)
                 runCatching { taskScopeCleanups.remove(staleId)?.close() }
             }
             if (!scheduler.isQueued(taskId) && !scheduler.isCurrentlyRunning(taskId)) {
@@ -1979,18 +2020,19 @@ class KotlinScriptLoaderPlugin : JavaPlugin() {
                 return
             }
             if (taskId in ids) return
-            if (ids.size >= maxTasks) {
+            if (!canTrackBukkitTask(ids.size, trackedTaskCount, maxTasks, maxTasksGlobal)) {
                 scheduler.cancelTask(taskId)
                 rejected = true
             } else {
                 ids.add(taskId)
+                trackedTaskCount++
                 try {
                     taskScopeCleanups[taskId] = ownerScope.onClose {
                         scheduler.cancelTask(taskId)
                         untrackTask(scriptName, taskId)
                     }
                 } catch (error: IllegalStateException) {
-                    ids.remove(taskId)
+                    if (ids.remove(taskId)) trackedTaskCount = (trackedTaskCount - 1).coerceAtLeast(0)
                     if (ids.isEmpty()) tasksByScript.remove(scriptName, ids)
                     scheduler.cancelTask(taskId)
                     rejected = true
@@ -1998,7 +2040,7 @@ class KotlinScriptLoaderPlugin : JavaPlugin() {
             }
         }
         if (rejected && limitWarned.add("$scriptName|T")) {
-            logger.severe("[$scriptName] ${KSLError.SCRIPT_LIMIT_TASKS.tag} Задача отклонена: превышен лимит или runtime generation уже закрыт (security.limits.max-tasks-per-script)")
+            logger.severe("[$scriptName] ${KSLError.SCRIPT_LIMIT_TASKS.tag} Задача отклонена: превышен лимит задач на скрипт/сервер или runtime generation уже закрыт (security.limits.max-tasks-per-script / max-tasks-global)")
         }
     }
 
@@ -2006,6 +2048,7 @@ class KotlinScriptLoaderPlugin : JavaPlugin() {
         val cleanup = synchronized(taskLock) {
             val ids = tasksByScript[scriptName] ?: return
             if (!ids.remove(taskId)) return
+            trackedTaskCount = (trackedTaskCount - 1).coerceAtLeast(0)
             if (ids.isEmpty()) tasksByScript.remove(scriptName, ids)
             taskScopeCleanups.remove(taskId)
         }
@@ -2018,6 +2061,7 @@ class KotlinScriptLoaderPlugin : JavaPlugin() {
             val ids = tasksByScript[scriptName] ?: return false
             if (!isTaskOwnedBy(scriptName, taskId, tasksByScript)) return false
             ids.remove(taskId)
+            trackedTaskCount = (trackedTaskCount - 1).coerceAtLeast(0)
             if (ids.isEmpty()) tasksByScript.remove(scriptName, ids)
             taskScopeCleanups.remove(taskId)
         }
@@ -2055,10 +2099,11 @@ class KotlinScriptLoaderPlugin : JavaPlugin() {
         // Keep the per-script limit check and registration atomic with unloadScript().
         val accepted = synchronized(listenerLock) {
             val listeners = listenersByScript.computeIfAbsent(scriptName) { mutableListOf() }
-            if (listeners.size >= maxListeners) {
+            if (!canTrackBukkitListener(listeners.size, trackedListenerCount, maxListeners, maxListenersGlobal)) {
                 false
             } else {
                 listeners.add(listener)
+                trackedListenerCount++
                 true
             }
         }
@@ -2066,7 +2111,7 @@ class KotlinScriptLoaderPlugin : JavaPlugin() {
             // The listener is already registered with Bukkit; take it back out.
             HandlerList.unregisterAll(listener)
             if (limitWarned.add("$scriptName|L")) {
-                logger.severe("[$scriptName] ${KSLError.SCRIPT_LIMIT_LISTENERS.tag} У скрипта уже $maxListeners обработчиков событий — новые отклоняются (security.limits.max-listeners-per-script)")
+                logger.severe("[$scriptName] ${KSLError.SCRIPT_LIMIT_LISTENERS.tag} Достигнут лимит обработчиков событий на скрипт или сервер (security.limits.max-listeners-per-script / max-listeners-global)")
             }
             return
         }
@@ -2083,7 +2128,7 @@ class KotlinScriptLoaderPlugin : JavaPlugin() {
     private fun releaseTrackedListener(scriptName: String, listener: Listener) {
         synchronized(listenerLock) {
             listenersByScript.computeIfPresent(scriptName) { _, listeners ->
-                listeners.remove(listener)
+                if (listeners.remove(listener)) trackedListenerCount = (trackedListenerCount - 1).coerceAtLeast(0)
                 if (listeners.isEmpty()) null else listeners
             }
         }
