@@ -17,7 +17,7 @@ class KSLCache<K : Any, V : Any> @JvmOverloads constructor(
     ttlUnit: TimeUnit = TimeUnit.MILLISECONDS
 ) {
     private data class Entry<V>(val value: V, val expiresAtNanos: Long, val generation: Long)
-    private data class Expiry<K>(val key: K, val generation: Long)
+    private data class Expiry<K>(val key: K, val generation: Long, val expiresAtNanos: Long)
 
     private val ttlNanos: Long
     private val entries = object : LinkedHashMap<K, Entry<V>>(16, 0.75f, true) {}
@@ -56,7 +56,7 @@ class KSLCache<K : Any, V : Any> @JvmOverloads constructor(
         entries[key] = entry
         generations[key] = nextGeneration
         if (ttlNanos > 0L) {
-            expirations.add(Expiry(key, nextGeneration))
+            expirations.add(Expiry(key, nextGeneration, entry.expiresAtNanos))
             compactExpiryQueueIfNeeded()
         }
         while (entries.size > maxEntries) {
@@ -111,12 +111,7 @@ class KSLCache<K : Any, V : Any> @JvmOverloads constructor(
                 expirations.poll()
                 continue
             }
-            val current = entries[next.key] ?: run {
-                expirations.poll()
-                generations.remove(next.key)
-                continue
-            }
-            if (!isExpired(current)) return
+            if (System.nanoTime() - next.expiresAtNanos < 0L) return
             expirations.poll()
             entries.remove(next.key)
             generations.remove(next.key)
@@ -128,7 +123,7 @@ class KSLCache<K : Any, V : Any> @JvmOverloads constructor(
         if (expirations.size <= maxOf(64, entries.size * 4)) return
         expirations.clear()
         entries.forEach { (key, entry) ->
-            if (entry.expiresAtNanos != 0L) expirations.add(Expiry(key, entry.generation))
+            if (entry.expiresAtNanos != 0L) expirations.add(Expiry(key, entry.generation, entry.expiresAtNanos))
         }
     }
 }
