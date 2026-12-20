@@ -104,14 +104,15 @@ internal fun discordEmbedPayload(
         return null
     }
 
+    val titleBlock = if (safeTitle.isNotBlank()) "\"title\":${jsonString(safeTitle)}," else ""
+    val descriptionBlock = if (safeDescription.isNotBlank()) "\"description\":${jsonString(safeDescription)}," else ""
     val footerBlock = if (safeFooter.isNotBlank()) ",\"footer\":{\"text\":${jsonString(safeFooter)}}" else ""
     val fieldBlock = safeFields.takeIf { it.isNotEmpty() }?.joinToString(
         prefix = ",\"fields\":[", postfix = "]"
     ) { field ->
         "{\"name\":${jsonString(field.name)},\"value\":${jsonString(field.value)},\"inline\":${field.inline}}"
     } ?: ""
-    val embed = "{\"title\":${jsonString(safeTitle)},\"description\":${jsonString(safeDescription)}," +
-        "\"color\":${color.coerceIn(0, 0xFFFFFF)}$footerBlock$fieldBlock}"
+    val embed = "{${titleBlock}${descriptionBlock}\"color\":${color.coerceIn(0, 0xFFFFFF)}$footerBlock$fieldBlock}"
     return "{\"embeds\":[$embed]${if (allowMentions) "" else DISCORD_NO_MENTIONS}}"
 }
 
