@@ -512,11 +512,18 @@ class KotlinScriptLoaderPlugin : JavaPlugin() {
 
     fun resourceSnapshot(scriptId: String): KSLResourceSnapshot {
         val activeTaskCount = synchronized(taskLock) {
-            val activeTasks = tasksByScript[scriptId]
-            activeTasks?.removeIf { taskId ->
+            val activeTasks = tasksByScript[scriptId] ?: return@synchronized 0
+            // A task can finish before its owner scope is closed. Prune both indexes so
+            // diagnostics never leave cleanup handles retaining the old script generation.
+            val staleTasks = activeTasks.filter { taskId ->
                 !Bukkit.getScheduler().isQueued(taskId) && !Bukkit.getScheduler().isCurrentlyRunning(taskId)
             }
-            activeTasks?.size ?: 0
+            staleTasks.forEach { taskId ->
+                activeTasks.remove(taskId)
+                runCatching { taskScopeCleanups.remove(taskId)?.close() }
+            }
+            if (activeTasks.isEmpty()) tasksByScript.remove(scriptId, activeTasks)
+            activeTasks.size
         }
         val listenerCount = synchronized(listenerLock) { listenersByScript[scriptId]?.size ?: 0 }
         val textPlaceholderCount = textPlaceholders.keys().count {
