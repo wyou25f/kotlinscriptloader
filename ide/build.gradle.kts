@@ -1,7 +1,7 @@
 import java.util.zip.ZipFile
 
 plugins {
-    kotlin("jvm") version "2.0.21"
+    kotlin("jvm") version "2.5.0"
 }
 
 repositories {
@@ -18,13 +18,13 @@ val kslScriptsDir = providers.gradleProperty("kslScriptsDir")
 dependencies {
     // Contains the KSL @KotlinScript template, implicit receiver and public API.
     compileOnly(files(kslJarPath))
-    compileOnly("io.papermc.paper:paper-api:1.21.1-R0.1-SNAPSHOT")
+    compileOnly("io.papermc.paper:paper-api:26.3.build.277-stable")
     compileOnly("me.clip:placeholderapi:2.11.6")
     compileOnly("net.luckperms:api:5.5")
 }
 
 kotlin {
-    jvmToolchain(21)
+    jvmToolchain(25)
     sourceSets.main {
         // Adds the live .kts directory to IDEA's project model for script indexing.
         kotlin.srcDir(kslScriptsDir)
