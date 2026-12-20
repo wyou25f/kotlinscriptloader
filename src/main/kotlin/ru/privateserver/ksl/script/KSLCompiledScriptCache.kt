@@ -118,7 +118,7 @@ internal class KSLCompileRequestTracker {
 
     fun begin(scriptId: String): Long {
         require(scriptId.isNotBlank()) { "scriptId must not be blank" }
-        return sequence.incrementAndGet().also { latest[scriptId] = it }
+        return latest.compute(scriptId) { _, _ -> sequence.incrementAndGet() }!!
     }
 
     fun isLatest(scriptId: String, request: Long): Boolean = latest[scriptId] == request
