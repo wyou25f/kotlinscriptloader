@@ -104,7 +104,7 @@ class KotlinScriptLoaderPlugin : JavaPlugin() {
     // Read queries use a separate bounded pool so slow reads do not block ordered writes.
     val dbQueryExecutor = java.util.concurrent.ThreadPoolExecutor(
         4, 4, 0L, java.util.concurrent.TimeUnit.MILLISECONDS,
-        java.util.concurrent.LinkedBlockingQueue<Runnable>(10_000)
+        java.util.concurrent.LinkedBlockingQueue<Runnable>(2_048)
     ) { runnable -> Thread(runnable, "KSL-DB-Reader").apply { isDaemon = true } }
 
     fun dbQueueSize(): Int = dbExecutor.queue.size
