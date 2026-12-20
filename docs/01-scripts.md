@@ -608,6 +608,44 @@ STD — это обычные Kotlin-функции и extension-функции.
 | std.toml | TOML codec и typed map helpers |
 | std.security | SHA-256, PBKDF2, HMAC, токены, Base64 |
 | std.validation | валидаторы и накопление ошибок |
+| std.cache | потокобезопасный LRU-кэш с ограничением размера и TTL |
+| std.collections | безопасные операции и преобразования коллекций |
+| std.files | файловые операции с проверкой путей и границ |
+| std.concurrent | ограниченный worker pool с backpressure и управляемым shutdown |
+
+### Cache
+
+```kotlin
+val profiles = KSLCache<String, ProfileView>(
+    maxEntries = 2_000,
+    ttl = 5,
+    ttlUnit = TimeUnit.MINUTES
+)
+
+profiles.put(player.uniqueId.toString(), ProfileView(player.name, 5))
+val cached = profiles.get(player.uniqueId.toString())
+val stats = profiles.stats()
+```
+
+Кэш потокобезопасен, ограничивает количество записей и использует LRU-вытеснение. TTL отсчитывается монотонными часами; значение TTL `0` отключает истечение. Не помещайте в кэш изменяемые Bukkit-объекты для доступа из worker-потоков.
+
+### Concurrent
+
+```kotlin
+val workers = runtimeScope.own(
+    KSLBoundedExecutor(threads = 2, queueCapacity = 64)
+)
+
+workers.submit {
+    readExternalData()
+}.thenAccept { result ->
+    runSync {
+        Bukkit.getPlayer(playerId)?.sendMessage(result)
+    }
+}
+```
+
+Очередь имеет фиксированный предел: при перегрузке `submit` возвращает Future, завершившийся с `RejectedExecutionException`, а `execute` возвращает `false`. Закрытие runtime scope вызывает `close()` и прекращает приём новых задач. Не вызывайте Bukkit/Paper API из worker-потоков; передавайте туда только обычные данные и возвращайтесь на главный поток для игровых изменений.
 
 ### Text
 
