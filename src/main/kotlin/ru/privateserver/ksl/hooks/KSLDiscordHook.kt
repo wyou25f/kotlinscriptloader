@@ -212,7 +212,9 @@ class KSLDiscordHook(private val plugin: KotlinScriptLoaderPlugin) {
 
     /** Stops accepting new requests while allowing already-started sends to finish. */
     fun shutdown() {
-        closed.set(true)
+        if (closed.compareAndSet(false, true)) {
+            client.shutdown()
+        }
     }
 
     /** Exposed for diagnostics without exposing webhook URLs or message contents. */
