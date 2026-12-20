@@ -58,10 +58,10 @@ class KSLEntityBuilder(
 
         item("HAND")?.let { eq.setItemInMainHand(it) }
         item("OFFHAND")?.let { eq.setItemInOffHand(it) }
-        item("HELMET")?.let { eq.helmet = it }
-        item("CHESTPLATE")?.let { eq.chestplate = it }
-        item("LEGGINGS")?.let { eq.leggings = it }
-        item("BOOTS")?.let { eq.boots = it }
+        item("HELMET")?.let { eq.setHelmet(it) }
+        item("CHESTPLATE")?.let { eq.setChestplate(it) }
+        item("LEGGINGS")?.let { eq.setLeggings(it) }
+        item("BOOTS")?.let { eq.setBoots(it) }
 
         dropChance?.let { chance ->
             eq.itemInMainHandDropChance = chance
@@ -187,7 +187,7 @@ class KSLEntityBuilder(
 
     fun helmet(item: ItemStack, dropChance: Float? = null) {
         val equipment = entity.equipment ?: return
-        equipment.helmet = item.clone()
+        equipment.setHelmet(item.clone())
         dropChance?.let {
             require(it.isFinite() && it in 0.0f..1.0f) { "Шанс выпадения должен быть от 0 до 1" }
             equipment.helmetDropChance = it
@@ -196,7 +196,7 @@ class KSLEntityBuilder(
 
     fun chestplate(item: ItemStack, dropChance: Float? = null) {
         val equipment = entity.equipment ?: return
-        equipment.chestplate = item.clone()
+        equipment.setChestplate(item.clone())
         dropChance?.let {
             require(it.isFinite() && it in 0.0f..1.0f) { "Шанс выпадения должен быть от 0 до 1" }
             equipment.chestplateDropChance = it
@@ -205,7 +205,7 @@ class KSLEntityBuilder(
 
     fun leggings(item: ItemStack, dropChance: Float? = null) {
         val equipment = entity.equipment ?: return
-        equipment.leggings = item.clone()
+        equipment.setLeggings(item.clone())
         dropChance?.let {
             require(it.isFinite() && it in 0.0f..1.0f) { "Шанс выпадения должен быть от 0 до 1" }
             equipment.leggingsDropChance = it
@@ -214,7 +214,7 @@ class KSLEntityBuilder(
 
     fun boots(item: ItemStack, dropChance: Float? = null) {
         val equipment = entity.equipment ?: return
-        equipment.boots = item.clone()
+        equipment.setBoots(item.clone())
         dropChance?.let {
             require(it.isFinite() && it in 0.0f..1.0f) { "Шанс выпадения должен быть от 0 до 1" }
             equipment.bootsDropChance = it
