@@ -55,6 +55,7 @@ class KSLBoundedExecutor @JvmOverloads constructor(
                     result.complete(task())
                 } catch (failure: Throwable) {
                     if (failure is VirtualMachineError || failure is ThreadDeath || failure is LinkageError) {
+                        result.completeExceptionally(failure)
                         throw failure
                     }
                     result.completeExceptionally(failure)
