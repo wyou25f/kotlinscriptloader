@@ -535,9 +535,7 @@ class KotlinScriptLoaderPlugin : JavaPlugin() {
             if (activeTasks.isEmpty()) tasksByScript.remove(scriptId, activeTasks)
             activeTasks.size
         }
-        val (listenerCount, listenerGlobalCount) = synchronized(listenerLock) {
-            (listenersByScript[scriptId]?.size ?: 0) to trackedListenerCount
-        }
+        val listenerCount = synchronized(listenerLock) { listenersByScript[scriptId]?.size ?: 0 }
         val textPlaceholderCount = textPlaceholders.keys().count {
             textPlaceholders.ownerOf(it) == "script:$scriptId"
         }
