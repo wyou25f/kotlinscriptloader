@@ -107,3 +107,23 @@ internal class KSLCompiledScriptCache<V : Any>(initialMaxSize: Int) {
     @Synchronized
     fun stats(): KSLCompileCacheStats = KSLCompileCacheStats(hits, misses, evictions, entries.size, maxSize)
 }
+
+/**
+ * Tracks the newest in-flight compile per script. Older jobs may finish later, but must
+ * never replace a cache entry produced by a newer request.
+ */
+internal class KSLCompileRequestTracker {
+    private val sequence = java.util.concurrent.atomic.AtomicLong()
+    private val latest = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    fun begin(scriptId: String): Long {
+        require(scriptId.isNotBlank()) { "scriptId must not be blank" }
+        return sequence.incrementAndGet().also { latest[scriptId] = it }
+    }
+
+    fun isLatest(scriptId: String, request: Long): Boolean = latest[scriptId] == request
+
+    fun finish(scriptId: String, request: Long) {
+        latest.remove(scriptId, request)
+    }
+}
