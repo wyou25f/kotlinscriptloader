@@ -3,7 +3,7 @@ package ru.privateserver.ksl
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.content
+import kotlinx.serialization.json.contentOrNull
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -45,7 +45,7 @@ class KSLDiscordJsonTest {
     @Test
     fun `message payload bounds content and disables mentions by default`() {
         val payload = Json.parseToJsonElement(discordMessagePayload("x".repeat(2_500))).jsonObject
-        assertEquals(2_000, payload["content"]!!.jsonPrimitive.content.length)
+        assertEquals(2_000, payload["content"]!!.jsonPrimitive.contentOrNull!!.length)
         assertEquals(emptyList<String>(), payload["allowed_mentions"]!!.jsonObject["parse"]!!.jsonArray.map { it.jsonPrimitive.content })
         val explicit = Json.parseToJsonElement(discordMessagePayload("hello", allowMentions = true)).jsonObject
         assertFalse("allowed_mentions" in explicit)
