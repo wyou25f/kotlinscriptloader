@@ -1936,7 +1936,23 @@ class KotlinScriptLoaderPlugin : JavaPlugin() {
         val queued = dbQueueSize()
         val readQueued = dbQueryQueueSize()
         lines += DiagnosticLine("Очереди БД", queued < dbQueueWarnAt && readQueued < dbQueueWarnAt,
-            "запись: $queued, чтение: $readQueued (каждая очередь ограничена 10000 задачами)")
+            "запись: $queued/2048, чтение: $readQueued/2048")
+
+        val memoryBean = java.lang.management.ManagementFactory.getMemoryMXBean()
+        val heap = memoryBean.heapMemoryUsage
+        val heapUsedMiB = heap.used / (1024L * 1024L)
+        val heapMaxMiB = heap.max.coerceAtLeast(0L) / (1024L * 1024L)
+        val metaspace = java.lang.management.ManagementFactory.getMemoryPoolMXBeans()
+            .firstOrNull { it.name.contains("Metaspace", ignoreCase = true) }?.usage
+        val metaspaceMiB = metaspace?.used?.div(1024L * 1024L)
+        val compileCache = runCatching { compileCacheSnapshot() }.getOrNull()
+        val memoryDetail = buildString {
+            append("heap: ${heapUsedMiB} MiB / ${heapMaxMiB} MiB")
+            metaspaceMiB?.let { append(", Metaspace: ${it} MiB") }
+            append(", loaded scripts: ${liveScripts.size}")
+            compileCache?.let { append(", compile cache: ${it.size}/${it.maxSize}") }
+        }
+        lines += DiagnosticLine("Память JVM", heap.max <= 0L || heap.used < heap.max, memoryDetail)
 
         val commandOk = Bukkit.getCommandMap().getCommand("ksl") != null
         lines += DiagnosticLine("Команда /ksl", commandOk, if (commandOk) "зарегистрирована" else "не найдена в commandMap")
