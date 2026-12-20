@@ -1,6 +1,7 @@
 package ru.privateserver.ksl.api.library
 
 import ru.privateserver.ksl.KotlinScriptLoaderPlugin
+import ru.privateserver.ksl.api.KSL_SCRIPT_JVM_TARGET
 import ru.privateserver.ksl.script.KSLScriptPathPolicy
 import org.jetbrains.kotlin.cli.common.arguments.K2JVMCompilerArguments
 import org.jetbrains.kotlin.cli.common.messages.MessageRenderer
@@ -204,7 +205,7 @@ internal class KSLLocalLibraryManager(private val plugin: KotlinScriptLoaderPlug
         val arguments = K2JVMCompilerArguments().apply {
             destination = output.absolutePath
             classpath = compilerClasspath()
-            jvmTarget = "21"
+            jvmTarget = KSL_SCRIPT_JVM_TARGET
             noStdlib = true
             noReflect = true
             moduleName = "ksl-local-libraries"
