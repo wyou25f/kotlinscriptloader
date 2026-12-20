@@ -165,8 +165,8 @@ internal class KSLLocalLibraryLease(
  * working classloader so a typo in a library does not break live scripts.
  */
 internal class KSLLocalLibraryManager(private val plugin: KotlinScriptLoaderPlugin) {
-    // Existing scripts may lazily load library classes after a reload. Retired loaders stay
-    // open until plugin shutdown, after all script-owned callbacks and tasks are unloaded.
+    // Existing scripts may lazily resolve library classes after a reload. Retired loaders
+    // remain open only while generation leases exist, then close and delete their output.
     private val retiredLoaders = KSLRetiredClassLoaders()
     private val sourceFolder = File(plugin.scriptsFolder, "libs").apply { mkdirs() }
     private val outputRoot = File(plugin.dataFolder, "compiled-libraries").apply { mkdirs() }
