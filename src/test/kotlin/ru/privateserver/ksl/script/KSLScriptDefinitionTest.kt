@@ -152,7 +152,7 @@ class KSLScriptDefinitionTest {
     @Test
     fun `bounded executor and cache are available through standard imports`() {
         val source = """
-            val cache = KSLCache<String, Int>(maxEntries = 16)
+            val cache = KSLCache<String, Int>(maxSize = 16)
             cache.put("answer", 42)
             val workers = KSLBoundedExecutor(threads = 1, queueCapacity = 8)
             val answer = workers.submit { cache.get("answer") ?: 0 }
@@ -206,7 +206,6 @@ class KSLScriptDefinitionTest {
         assertTrue("ru.privateserver.ksl.nbt.*" in KSL_SCRIPT_DEFAULT_IMPORTS)
         assertTrue("ru.privateserver.ksl.schem.*" in KSL_SCRIPT_DEFAULT_IMPORTS)
         assertTrue("ru.privateserver.ksl.std.csv.*" in KSL_SCRIPT_DEFAULT_IMPORTS)
-        assertTrue("ru.privateserver.ksl.std.cache.*" in KSL_SCRIPT_DEFAULT_IMPORTS)
         assertTrue("ru.privateserver.ksl.std.concurrent.*" in KSL_SCRIPT_DEFAULT_IMPORTS)
         assertTrue("ru.privateserver.ksl.api.*" in KSL_SCRIPT_DEFAULT_IMPORTS)
         assertTrue("org.bukkit.entity.*" in KSL_SCRIPT_DEFAULT_IMPORTS)
