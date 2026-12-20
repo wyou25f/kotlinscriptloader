@@ -69,7 +69,7 @@ dependencies {
 
     testImplementation("io.papermc.paper:paper-api:26.3.build.272-stable")
     testImplementation("org.junit.jupiter:junit-jupiter:6.1.3")
-    testImplementation("org.mockbukkit.mockbukkit:mockbukkit-v26.3:4.130.1")
+    testImplementation("org.mockbukkit.mockbukkit:mockbukkit-v26.3:4.134.1")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher:6.1.3")
     // The production artifact relies on Paper libraries; tests need Kotlin and scripting APIs
     // on both the test compilation and execution classpaths.
