@@ -1996,7 +1996,7 @@ class KotlinScriptLoaderPlugin : JavaPlugin() {
                 return
             }
             if (taskId in ids) return
-            if (ids.size >= maxTasks || trackedTaskCount >= maxTasksGlobal) {
+            if (!canTrackBukkitTask(ids.size, trackedTaskCount, maxTasks, maxTasksGlobal)) {
                 scheduler.cancelTask(taskId)
                 rejected = true
             } else {
