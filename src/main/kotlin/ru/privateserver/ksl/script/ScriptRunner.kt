@@ -7,6 +7,7 @@ import ru.privateserver.ksl.script.KSLScriptEngineBackend
 import ru.privateserver.ksl.script.KSLCompilationConfigCache
 import ru.privateserver.ksl.script.KSLCompileCacheStats
 import ru.privateserver.ksl.script.KSLCompileCacheValue
+import ru.privateserver.ksl.script.KSLCompileRequestTracker
 
 import ru.privateserver.ksl.script.KSLCompileCacheKey
 import ru.privateserver.ksl.script.KSLCompiledScriptCache
