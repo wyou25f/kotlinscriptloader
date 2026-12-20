@@ -68,9 +68,9 @@ dependencies {
     implementation("de.tr7zw:item-nbt-api:2.16.1")
 
     testImplementation("io.papermc.paper:paper-api:26.3.build.277-stable")
-    testImplementation("org.junit.jupiter:junit-jupiter:5.13.4")
-    testImplementation("org.mockbukkit.mockbukkit:mockbukkit-v26.3:4.124.0")
-    testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.13.4")
+    testImplementation("org.junit.jupiter:junit-jupiter:6.1.3")
+    testImplementation("org.mockbukkit.mockbukkit:mockbukkit-v26.3:4.130.1")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher:6.1.3")
     // The production artifact relies on Paper libraries; tests need Kotlin and scripting APIs
     // on both the test compilation and execution classpaths.
     kotlinLibraries.forEach { testImplementation(it) }
@@ -295,6 +295,12 @@ tasks.register("diagnoseBuild") {
 // A deliberately conservative baseline: the threshold is enforced, not merely reported.
 // Raise this value as the test suite grows; do not count generated or external code as coverage.
 kover {
+    currentProject {
+        instrumentation {
+            // Kotlin 2.5.0's PSI token scan must not see Kover's injected coverage fields.
+            excludedClasses.add("org.jetbrains.kotlin.KtNodeTypes")
+        }
+    }
     reports {
         verify {
             rule("Minimum project line coverage") {
