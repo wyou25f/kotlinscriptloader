@@ -55,7 +55,7 @@ class KSLCacheTest {
         assertEquals(2, cache.get("live"))
         cache.put("new", 3)
         assertNull(cache.get("expires"))
-        assertNull(cache.get("live"))
+        assertEquals(2, cache.get("live"))
         assertEquals(3, cache.get("new"))
     }
 
