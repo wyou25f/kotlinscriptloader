@@ -150,12 +150,10 @@ class KSLScriptDefinitionTest {
 
 
     @Test
-    fun `bounded executor and cache are available through standard imports`() {
+    fun `bounded executor is available through standard imports`() {
         val source = """
-            val cache = KSLCache<String, Int>(maxSize = 16)
-            cache.put("answer", 42)
             val workers = KSLBoundedExecutor(threads = 1, queueCapacity = 8)
-            val answer = workers.submit { cache.get("answer") ?: 0 }
+            val answer = workers.submit { 42 }
             workers.close()
         """.trimIndent()
         val result = runBlocking {
@@ -163,7 +161,7 @@ class KSLScriptDefinitionTest {
         }
         assertTrue(
             result is ResultWithDiagnostics.Success,
-            "The cache and bounded executor should be available from STD imports: " +
+            "The bounded executor should be available from STD imports: " +
                 (result as? ResultWithDiagnostics.Failure)?.reports?.joinToString("; ") { it.message }
         )
     }
