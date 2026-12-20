@@ -25,6 +25,40 @@ class KSLCacheTest {
         assertEquals(0, cache.size())
     }
 
+    @Test fun replacingAnEntryResetsItsExpirationDeadline() {
+        val cache = KSLCache<String, String>(4, 100, TimeUnit.MILLISECONDS)
+        cache.put("key", "old")
+        Thread.sleep(60)
+        cache.put("key", "new")
+        Thread.sleep(60)
+        assertEquals("new", cache.get("key"))
+        Thread.sleep(60)
+        assertNull(cache.get("key"))
+    }
+
+    @Test fun staleExpiryRecordsDoNotDeleteReplacementValues() {
+        val cache = KSLCache<String, Int>(2, 40, TimeUnit.MILLISECONDS)
+        cache.put("hot", 1)
+        repeat(20) { cache.put("hot", it + 2) }
+        Thread.sleep(20)
+        assertEquals(21, cache.get("hot"))
+        Thread.sleep(30)
+        assertNull(cache.get("hot"))
+    }
+
+    @Test fun expiredEntriesAreRemovedWithoutChangingLruOrderOfLiveEntries() {
+        val cache = KSLCache<String, Int>(2, 60, TimeUnit.MILLISECONDS)
+        cache.put("expires", 1)
+        Thread.sleep(35)
+        cache.put("live", 2)
+        Thread.sleep(35)
+        assertEquals(2, cache.get("live"))
+        cache.put("new", 3)
+        assertNull(cache.get("expires"))
+        assertNull(cache.get("live"))
+        assertEquals(3, cache.get("new"))
+    }
+
     @Test fun tracksHitsAndMisses() {
         val cache = KSLCache<String, Int>()
         cache.put("x", 1)
