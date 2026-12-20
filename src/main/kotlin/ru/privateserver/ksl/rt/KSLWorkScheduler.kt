@@ -141,7 +141,7 @@ class KSLWorkScheduler @JvmOverloads constructor(
 
     private inner class Record(
         val id: Long, val owner: String, val priority: KSLWorkPriority,
-        val mode: Mode, val periodNanos: Long, val action: () -> Unit
+        val mode: Mode, val periodNanos: Long, @Volatile var action: (() -> Unit)?
     ) {
         val lock = Any()
         val terminal = AtomicBoolean()
@@ -385,7 +385,9 @@ class KSLWorkScheduler @JvmOverloads constructor(
 
         var error: Throwable? = null
         try {
-            record.action()
+            val action = synchronized(record.lock) { record.action }
+                ?: return
+            action()
         } catch (failure: Throwable) {
             error = failure
         } finally {
@@ -469,6 +471,8 @@ class KSLWorkScheduler @JvmOverloads constructor(
         record.finishedAt = System.currentTimeMillis()
         record.timerTask?.cancel(false)
         record.timerTask = null
+        // Handles may outlive their task; never let them retain script callbacks or loaders.
+        record.action = null
         if (error != null) {
             record.failureType = error.javaClass.simpleName.ifBlank { error.javaClass.name }
             record.failureMessage = error.message?.take(500)
