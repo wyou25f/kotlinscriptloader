@@ -29,10 +29,10 @@ Options:
   --no-daemon            Disable the Gradle daemon
   --offline              Use Gradle offline mode
   --detailed             Add Gradle --info output
-  --skip-preflight       Skip the Java 21 preflight check
+  --skip-preflight       Skip the Java 25 preflight check
   --help, -h             Show this help
 
-Java 21 is required. Build logs and reports are written to build-reports/.
+Java 25 is required. Build logs and reports are written to build-reports/.
 The project version guard pins this unpublished development line to 1.2.2.
 USAGE
 }
@@ -87,7 +87,7 @@ for required in \
 done
 
 if [[ "$SKIP_PREFLIGHT" -eq 0 ]]; then
-  ksl_check_java_21
+  ksl_check_java_25
 fi
 ksl_check_project_version
 
