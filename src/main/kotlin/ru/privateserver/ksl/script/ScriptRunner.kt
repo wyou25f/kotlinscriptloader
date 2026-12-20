@@ -187,7 +187,7 @@ internal class ScriptRunner(private val plugin: KotlinScriptLoaderPlugin) : KSLS
                 }
             }
             // An older request must not evict an entry already produced by a newer request.
-            if (compileRequestTracker.isLatest(id, compileRequest)) {
+            compileRequestTracker.runIfLatest(id, compileRequest) {
                 compiledCache.invalidateScript(id)
             }
             val compile = {
@@ -216,13 +216,13 @@ internal class ScriptRunner(private val plugin: KotlinScriptLoaderPlugin) : KSLS
                 is ResultWithDiagnostics.Success -> {
                     // Do not repopulate the cache with artifacts from a dependency
                     // environment that was replaced while this compilation was running.
-                    if (compileRequestTracker.isLatest(id, compileRequest) &&
-                        compilationConfigCacheEnvironmentMatches(environmentStamp)
-                    ) {
-                        compiledCache.put(
-                            cacheKey,
-                            KSLCompileCacheValue(result.value, warnings, localLoader)
-                        )
+                    compileRequestTracker.runIfLatest(id, compileRequest) {
+                        if (compilationConfigCacheEnvironmentMatches(environmentStamp)) {
+                            compiledCache.put(
+                                cacheKey,
+                                KSLCompileCacheValue(result.value, warnings, localLoader)
+                            )
+                        }
                     }
                     val leaseForUnit = pendingLibraryLease
                     pendingLibraryLease = null
