@@ -186,7 +186,10 @@ internal class ScriptRunner(private val plugin: KotlinScriptLoaderPlugin) : KSLS
                     )
                 }
             }
-            compiledCache.invalidateScript(id)
+            // An older request must not evict an entry already produced by a newer request.
+            if (compileRequestTracker.isLatest(id, compileRequest)) {
+                compiledCache.invalidateScript(id)
+            }
             val compile = {
                 plugin.withCompilePermit { runBlocking { scriptCompiler(sourceText.toScriptSource(file.absolutePath), compilationConfig) } }
             }
