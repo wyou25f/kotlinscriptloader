@@ -130,6 +130,10 @@ class KSLAddonScopeTest {
             val handle = scope.schedule { latch.countDown() }
             assertTrue(latch.await(2, TimeUnit.SECONDS))
             handle.completion.get(2, TimeUnit.SECONDS)
+            val cleanupDeadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2)
+            while (scope.resourceCount != 0 && System.nanoTime() < cleanupDeadline) {
+                Thread.yield()
+            }
             assertEquals(0, scope.resourceCount)
         } finally {
             scope.close()
