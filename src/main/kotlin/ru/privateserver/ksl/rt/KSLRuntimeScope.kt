@@ -147,7 +147,7 @@ class KSLRuntimeScope(val name: String) : AutoCloseable {
             // Re-check after enqueueing so a cancelled task cannot remain in the queue.
             if (completion.isCancelled || isClosed) {
                 removeTask()
-                task.cancel(true)
+                task.cancel(isClosed || completion.interruptOnCancel)
             }
         } catch (error: Throwable) {
             ownership.close()
