@@ -61,4 +61,20 @@ class KSLQueuePressureMonitorTest {
         assertThrows(IllegalArgumentException::class.java) { monitor.sample(-1, 0) }
         assertThrows(IllegalArgumentException::class.java) { monitor.sample(0, -1) }
     }
+    @Test
+    fun acceptsTheReducedDatabaseBacklogBudget() {
+        val monitor = KSLQueuePressureMonitor(
+            warningAt = 1_024,
+            earlyWarningAt = 512,
+            growthThreshold = 256,
+            recoverBelow = 256
+        )
+
+        assertNull(monitor.sample(300, 200))
+        val event = monitor.sample(600, 200)
+
+        assertEquals(KSLQueuePressureMonitor.Reason.RAPID_GROWTH, event?.reason)
+        assertEquals(300, event?.writeGrowth)
+    }
+
 }

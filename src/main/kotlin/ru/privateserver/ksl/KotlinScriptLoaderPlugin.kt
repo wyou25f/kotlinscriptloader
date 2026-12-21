@@ -111,7 +111,12 @@ class KotlinScriptLoaderPlugin : JavaPlugin() {
     fun dbQueryQueueSize(): Int = dbQueryExecutor.queue.size
 
     private val dbQueueWarnAt = 1_024 // Shared with the read-only health snapshot below.
-    private val dbQueuePressureMonitor = KSLQueuePressureMonitor(warningAt = dbQueueWarnAt)
+    private val dbQueuePressureMonitor = KSLQueuePressureMonitor(
+        warningAt = dbQueueWarnAt,
+        earlyWarningAt = (dbQueueWarnAt / 2).coerceAtLeast(1),
+        growthThreshold = (dbQueueWarnAt / 4).coerceAtLeast(1),
+        recoverBelow = (dbQueueWarnAt / 4).coerceAtLeast(0)
+    )
 
     @Volatile
     internal var watchdogMonitor: KSLWatchdogMonitor? = null

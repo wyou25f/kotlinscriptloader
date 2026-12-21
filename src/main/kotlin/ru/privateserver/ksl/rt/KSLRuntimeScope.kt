@@ -15,6 +15,17 @@ import java.util.concurrent.ThreadPoolExecutor
 class KSLRuntimeScope(val name: String) : AutoCloseable {
     private class Cleanup(@Volatile var action: (() -> Unit)?)
 
+    private class ScopeFuture<T> : CompletableFuture<T>() {
+        @Volatile
+        var interruptOnCancel: Boolean = false
+            private set
+
+        override fun cancel(mayInterruptIfRunning: Boolean): Boolean {
+            interruptOnCancel = mayInterruptIfRunning
+            return super.cancel(mayInterruptIfRunning)
+        }
+    }
+
     private val lock = Any()
     private val cleanups = ArrayList<Cleanup>()
     private val profilers = LinkedHashMap<String, KSLProfiler>()
@@ -82,7 +93,7 @@ class KSLRuntimeScope(val name: String) : AutoCloseable {
      * work waiting behind the replacement script.
      */
     fun <T> submit(executor: Executor, operation: () -> T): CompletableFuture<T> {
-        val completion = CompletableFuture<T>()
+        val completion = ScopeFuture<T>()
         lateinit var task: FutureTask<Unit>
 
         fun removeTask() {
@@ -125,7 +136,7 @@ class KSLRuntimeScope(val name: String) : AutoCloseable {
         completion.whenComplete { _, _ ->
             if (completion.isCancelled) {
                 removeTask()
-                task.cancel(true)
+                task.cancel(completion.interruptOnCancel)
             }
             ownership.close()
         }
@@ -136,7 +147,7 @@ class KSLRuntimeScope(val name: String) : AutoCloseable {
             // Re-check after enqueueing so a cancelled task cannot remain in the queue.
             if (completion.isCancelled || isClosed) {
                 removeTask()
-                task.cancel(true)
+                task.cancel(isClosed || completion.interruptOnCancel)
             }
         } catch (error: Throwable) {
             ownership.close()
