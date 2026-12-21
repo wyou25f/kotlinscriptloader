@@ -9,6 +9,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
 class KSLRuntimeScopeTest {
@@ -316,5 +317,46 @@ class KSLRuntimeScopeTest {
         assertFalse(firstCloser.isAlive)
         assertFalse(secondCloser.isAlive)
     }
+
+
+    @Test
+    fun `cancel false does not interrupt running scoped work`() {
+        val executor = ThreadPoolExecutor(1, 1, 0L, TimeUnit.MILLISECONDS, LinkedBlockingQueue())
+        val scope = KSLRuntimeScope("non-interrupting-cancel")
+        val started = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val finished = CountDownLatch(1)
+        val interrupted = AtomicBoolean(false)
+
+        try {
+            val result = scope.submit(executor) {
+                started.countDown()
+                try {
+                    release.await()
+                    "finished"
+                } catch (error: InterruptedException) {
+                    interrupted.set(true)
+                    throw error
+                } finally {
+                    finished.countDown()
+                }
+            }
+
+            assertTrue(started.await(2, TimeUnit.SECONDS))
+            assertTrue(result.cancel(false))
+            assertTrue(result.isCancelled)
+            assertEquals(0, scope.ownedResourceCount)
+            assertFalse(interrupted.get(), "cancel(false) must not interrupt the worker")
+
+            release.countDown()
+            assertTrue(finished.await(2, TimeUnit.SECONDS))
+            assertFalse(interrupted.get())
+        } finally {
+            release.countDown()
+            scope.close()
+            executor.shutdownNow()
+        }
+    }
+
 
 }
