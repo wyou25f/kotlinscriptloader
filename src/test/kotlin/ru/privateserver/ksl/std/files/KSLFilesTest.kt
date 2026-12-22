@@ -26,8 +26,12 @@ class KSLFilesTest {
 
     @Test fun enforcesReadAndWriteBudgets() {
         val root = Files.createDirectory(temp.resolve("bounded"))
-        assertThrows(IllegalArgumentException::class.java) { KSLFiles.writeTextAtomic(root, "large.txt", "12345", 4) }
-        Files.write(root.resolve("large.txt"), "12345".toByteArray(StandardCharsets.UTF_8))
+        val target = KSLFiles.writeTextAtomic(root, "large.txt", "safe")
+        assertThrows(IllegalArgumentException::class.java) {
+            KSLFiles.writeTextAtomic(root, "large.txt", "12345", 4)
+        }
+        assertEquals("safe", KSLFiles.readText(root, "large.txt"))
+        Files.write(target, "12345".toByteArray(StandardCharsets.UTF_8))
         assertThrows(IllegalArgumentException::class.java) { KSLFiles.readText(root, "large.txt", 4) }
     }
 
@@ -41,6 +45,8 @@ class KSLFilesTest {
 
     @Test fun rejectsMissingRootAndInvalidLimits() {
         assertThrows(IllegalArgumentException::class.java) { KSLFiles.resolve(temp.resolve("missing"), "file.txt") }
+        val regularFile = Files.writeString(temp.resolve("not-a-directory"), "data")
+        assertThrows(IllegalArgumentException::class.java) { KSLFiles.resolve(regularFile, "child.txt") }
         val root = Files.createDirectory(temp.resolve("limits"))
         assertThrows(IllegalArgumentException::class.java) { KSLFiles.readText(root, "x", 0) }
     }
