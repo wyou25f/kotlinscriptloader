@@ -26,7 +26,9 @@ Copy this block into a new conversation and provide the current commit:
     Project: KotlinScriptLoader (KSL)
     Repository: https://github.com/wyou25f/kotlinscriptloader
     Purpose: Kotlin .kts script loader and extension runtime for Paper.
-    Target environment in the current project README: Paper 1.21.1, Java 21.
+    Main branch target: Paper 26.3 (build 272), Java 25; Kotlin/Kotlin Scripting 2.5.0.
+    Legacy Minecraft targets are maintained on the compatibility branches; select the JAR matching the server version.
+    Verify the exact branch, commit and compatibility profile before changing or deploying KSL.
     Scripts use Kotlin Scripting and BukkitScriptContext as an implicit receiver.
     Server script directory: plugins/KotlinScriptLoader/scripts/
     Examples: examples/
