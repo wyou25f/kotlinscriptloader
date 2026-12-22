@@ -30,6 +30,9 @@ class KSLFilesTest {
         assertThrows(IllegalArgumentException::class.java) {
             KSLFiles.writeTextAtomic(root, "large.txt", "12345", 4)
         }
+        assertThrows(IllegalArgumentException::class.java) {
+            KSLFiles.writeTextAtomic(root, "large.txt", "éé", 3)
+        }
         assertEquals("safe", KSLFiles.readText(root, "large.txt"))
         Files.write(target, "12345".toByteArray(StandardCharsets.UTF_8))
         assertThrows(IllegalArgumentException::class.java) { KSLFiles.readText(root, "large.txt", 4) }
