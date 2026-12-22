@@ -2,6 +2,8 @@ package ru.privateserver.ksl.std.files
 
 import java.io.IOException
 import java.nio.ByteBuffer
+import java.nio.CharBuffer
+import java.nio.charset.CodingErrorAction
 import java.nio.charset.Charset
 import java.nio.charset.StandardCharsets
 import java.nio.file.AtomicMoveNotSupportedException
@@ -27,6 +29,7 @@ object KSLFiles {
         val base = root.toAbsolutePath().normalize()
         require(Files.exists(base, LinkOption.NOFOLLOW_LINKS)) { "Root directory does not exist" }
         require(!Files.isSymbolicLink(base)) { "Root directory must not be a symbolic link" }
+        require(Files.isDirectory(base, LinkOption.NOFOLLOW_LINKS)) { "Root path must be a directory" }
         val realBase = base.toRealPath()
         val candidate = realBase.resolve(input).normalize()
         require(candidate.startsWith(realBase) && candidate != realBase) {
@@ -76,8 +79,6 @@ object KSLFiles {
     ): Path {
         require(maxBytes in 1..MAX_ALLOWED_BYTES) { "maxBytes must be in 1..$MAX_ALLOWED_BYTES" }
         val path = resolve(root, relativePath)
-        val bytes = content.toByteArray(charset)
-        require(bytes.size.toLong() <= maxBytes) { "Content exceeds the $maxBytes byte write limit" }
         val parent = path.parent ?: throw IllegalArgumentException("Target must have a parent directory")
         Files.createDirectories(parent)
         resolve(root, relativePath)
@@ -89,8 +90,7 @@ object KSLFiles {
                 StandardOpenOption.WRITE,
                 LinkOption.NOFOLLOW_LINKS
             ).use { channel ->
-                val buffer = ByteBuffer.wrap(bytes)
-                while (buffer.hasRemaining()) channel.write(buffer)
+                writeEncodedBounded(channel, content, charset, maxBytes)
             }
             // Revalidate immediately before replacement to reject links introduced during the write.
             resolve(root, relativePath)
@@ -104,6 +104,47 @@ object KSLFiles {
         }
         return path
     }
+
+    private fun writeEncodedBounded(
+        channel: java.nio.channels.WritableByteChannel,
+        content: String,
+        charset: Charset,
+        maxBytes: Long
+    ) {
+        // Stream encoding into a fixed-size buffer so oversized strings never create an
+        // unbounded intermediate byte array.
+        val encoder = charset.newEncoder()
+            .onMalformedInput(CodingErrorAction.REPLACE)
+            .onUnmappableCharacter(CodingErrorAction.REPLACE)
+        val input = CharBuffer.wrap(content)
+        val output = ByteBuffer.allocate(8 * 1024)
+        var written = 0L
+
+        fun drain() {
+            output.flip()
+            val produced = output.remaining().toLong()
+            require(written + produced <= maxBytes) {
+                "Content exceeds the $maxBytes byte write limit"
+            }
+            while (output.hasRemaining()) channel.write(output)
+            written += produced
+            output.clear()
+        }
+
+        while (true) {
+            val result = encoder.encode(input, output, true)
+            drain()
+            if (result.isError) result.throwException()
+            if (result.isUnderflow) break
+        }
+        while (true) {
+            val result = encoder.flush(output)
+            drain()
+            if (result.isError) result.throwException()
+            if (result.isUnderflow) break
+        }
+    }
+
 }
 
 fun Path.kslResolve(relativePath: String): Path = KSLFiles.resolve(this, relativePath)
